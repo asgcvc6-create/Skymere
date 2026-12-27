@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalTime
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
 /** The scene as a live wallpaper. It draws only while it can be seen. */
@@ -76,8 +77,9 @@ class SkyWallpaper : WallpaperService() {
         override fun onVisibilityChanged(on: Boolean) { main.removeCallbacks(minute); if (on) { ask(); numbers(); motion.leapTo(look.hour()); reload(leap = true); main.postDelayed(minute, 60_000 - System.currentTimeMillis() % 60_000) }; drawer.setActive(on) }
         override fun onDestroy() { Wallpapers.shown -= this; listen(false); main.removeCallbacks(minute); drawer.close(); super.onDestroy() }
 
-        /** Brings it up to date. It goes at once to the present hour when nobody was looking, and glides there otherwise. */
-        fun reload(leap: Boolean = false) { Widgets.scope.launch { Widgets.freshWallpaper(this@SkyWallpaper); val next = Wallpapers.look(this@SkyWallpaper); main.post { if (this@Scene in Wallpapers.shown) take(next, leap) } } }
+        private val asked = AtomicInteger(); private var taken = 0
+        /** Brings it up to date. It goes at once to the present hour when nobody was looking, and glides there otherwise. An update that was overtaken by a later one is left out: it may not know the latest choice. */
+        fun reload(leap: Boolean = false) { val n = asked.incrementAndGet(); Widgets.scope.launch { Widgets.freshWallpaper(this@SkyWallpaper); val next = Wallpapers.look(this@SkyWallpaper); main.post { if (this@Scene in Wallpapers.shown) { if (n > taken) { taken = n; take(next, leap) } else if (leap) motion.leapTo(look.hour()) } } } }
         private fun take(next: Wallpapers.Look, leap: Boolean) {
             val was = look; val still = resting(); val hour = next.hour(); if (was.key == next.key && motion.target == hour && motion.still == still) return
             look = next; motion.still = still; motion.grey = next.grey

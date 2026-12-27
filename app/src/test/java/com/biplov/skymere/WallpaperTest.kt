@@ -18,6 +18,7 @@ import com.biplov.skymere.wallpaper.*
 import com.biplov.skymere.widget.Widgets
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -31,6 +32,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
@@ -44,6 +47,8 @@ class WallpaperTest : ScreenTest() {
         shadowOf(c.getSystemService(android.app.NotificationManager::class.java)).setNotificationsEnabled(false) // they need weather too, which is tested elsewhere
         Wallpapers.inUse = { used }; Widgets.clock = { now }; Widgets.service = Service { u -> if ("forecast" in u) { asks.incrementAndGet(); read("mumbai") } else throw ServiceException(Trouble.FAULT) } }
     @After fun end() { runBlocking { Widgets.rest() }; Wallpapers.shown.clear(); Widgets.clock = System::currentTimeMillis }
+    /** Until nothing is being read or written in the background. Unlike Android, Windows does not let a file be replaced while it is read. */
+    private fun quiet() { runBlocking { Widgets.scope.coroutineContext.job.children.toList().forEach { it.join() } }; shadowOf(android.os.Looper.getMainLooper()).idle() }
     private fun until(what: String, ok: () -> Boolean) { val by = System.currentTimeMillis() + 4000; while (!ok() && System.currentTimeMillis() < by) { shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(10) }; assertTrue(what, ok()) }
 
     @Test fun itKeepsItsOwnCityAndColours() {
@@ -78,19 +83,27 @@ class WallpaperTest : ScreenTest() {
         android.provider.Settings.Global.putFloat(c.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f); s.reload(); until("stands still without animations") { s.motion.still }
         val inks = s.onComputeColors(); assertEquals("grey menus too", inks.primaryColor.red(), inks.primaryColor.blue(), .01f); service.onDestroy()
     }
+    /** Two updates at once: the one that started first has read the old choice and takes longer. */
+    @Test fun aSlowUpdateDoesNotUndoTheLatestChoice() {
+        store.save(Wall(mumbai, false)); store.save(mumbai.id, read("mumbai"), now); val service = Robolectric.buildService(SkyWallpaper::class.java).create().get(); val s = service.onCreateEngine() as SkyWallpaper.Scene; Wallpapers.shown += s
+        val here = Thread.currentThread(); val first = AtomicInteger(); val held = CountDownLatch(1); val go = CountDownLatch(1)
+        Widgets.clock = { if (Thread.currentThread() !== here && Throwable().stackTrace.any { it.methodName == "look" } && first.getAndIncrement() == 0) { held.countDown(); go.await(5, TimeUnit.SECONDS) }; now }
+        s.reload(); assertTrue(held.await(5, TimeUnit.SECONDS)); Wallpapers.choose(c, Wall(mumbai, true)); until("the new choice") { s.motion.grey }
+        go.countDown(); quiet(); assertTrue("and it stays", s.motion.grey); service.onDestroy()
+    }
     /** The temperature is only for the home screen: it leaves when the screen goes dark, stays away while the phone is locked and comes back once it is open. */
     @Test fun theTemperatureStaysOffTheLockScreen() {
         val keys = shadowOf(c.getSystemService(android.app.KeyguardManager::class.java)); fun tell(what: String) { c.sendBroadcast(android.content.Intent(what)); shadowOf(android.os.Looper.getMainLooper()).idle() }
         store.save(Settings(fahrenheit = true)); store.save(Wall(mumbai, false)); store.save(mumbai.id, read("mumbai"), now); val service = Robolectric.buildService(SkyWallpaper::class.java).create().get(); val s = service.onCreateEngine() as SkyWallpaper.Scene
-        fun gone(): Double { s.motion.step(.0); return s.motion.faded }; val m = s.motion; Wallpapers.shown += s; s.onVisibilityChanged(true); assertEquals("off at first", 1.0, gone(), 0.0); Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("chosen") { m.place.known }; assertEquals("in the unit chosen in the app", sceneOf(mumbai, store.forecast(mumbai.id), now, fahrenheit = true).day.hours[12].temp, m.place.day.hours[12].temp)
+        fun gone(): Double { s.motion.step(.0); return s.motion.faded }; val m = s.motion; Wallpapers.shown += s; s.onVisibilityChanged(true); assertEquals("off at first", 1.0, gone(), 0.0); quiet(); Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("chosen") { m.place.known }; assertEquals("in the unit chosen in the app", sceneOf(mumbai, store.forecast(mumbai.id), now, fahrenheit = true).day.hours[12].temp, m.place.day.hours[12].temp)
         keys.setKeyguardLocked(true); s.onVisibilityChanged(true); assertEquals("locked", 1.0, gone(), 0.0); repeat(20) { m.step(.05) }; assertEquals(1.0, m.faded, 0.0)
         keys.setKeyguardLocked(false); tell(android.content.Intent.ACTION_USER_PRESENT); assertTrue(m.busy); m.step(.06); assertTrue("dissolves in", m.faded in .5..<1.0); repeat(6) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0)
         s.onVisibilityChanged(false); s.onVisibilityChanged(true); assertEquals("back from an app it is simply there", 0.0, gone(), 0.0)
         tell(android.content.Intent.ACTION_SCREEN_OFF); assertEquals("gone at once", 1.0, gone(), 0.0); s.onVisibilityChanged(false); keys.setKeyguardLocked(true); s.onVisibilityChanged(true); assertEquals(1.0, gone(), 0.0)
         // Switched off again, it is gone from the home screen too and Android is no longer asked to tell.
-        keys.setKeyguardLocked(false); s.onVisibilityChanged(true); Wallpapers.choose(c, Wall(mumbai, false)); until("without it") { !s.motion.place.known }; repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); tell(android.content.Intent.ACTION_USER_PRESENT); assertEquals(1.0, gone(), 0.0)
+        keys.setKeyguardLocked(false); s.onVisibilityChanged(true); quiet(); Wallpapers.choose(c, Wall(mumbai, false)); until("without it") { !s.motion.place.known }; repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); tell(android.content.Intent.ACTION_USER_PRESENT); assertEquals(1.0, gone(), 0.0)
         // A wallpaper that is only for the lock screen never has it.
-        Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("on again") { m.place.known }; repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK); repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK or WallpaperManager.FLAG_SYSTEM); repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onDestroy(); service.onDestroy()
+        quiet(); Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("on again") { m.place.known }; repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK); repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK or WallpaperManager.FLAG_SYSTEM); repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onDestroy(); service.onDestroy()
     }
     /** Only the numbers come and go. Everything else is the same picture as without them. */
     @Test fun nothingMovesWhenTheTemperatureComes() {
