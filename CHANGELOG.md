@@ -8,6 +8,7 @@ Changes that people using the app will notice are listed here.
 - Change scene: every city now has four scenes to choose from. Tap the city name, then "Change scene". Widgets and the live wallpaper show the one you choose.
 - Cities already in your list keep the scene they have.
 - The live wallpaper can show the temperature, on the home screen only. It is off until you switch it on in the wallpaper's settings, and it never shows on the lock screen.
+- "What's new" shows only what came after the version you had, and lets you choose a scene and switch the temperature on right there.
 
 ## v1.1.0
 

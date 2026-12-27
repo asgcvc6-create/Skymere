@@ -107,7 +107,10 @@ In `defaultConfig` of `app/build.gradle.kts`:
 1. Raise `versionCode` by at least 1. Android refuses an update with a lower number.
 2. Set `versionName`, for example `"1.1"`.
 3. Add the version to `CHANGELOG.md`.
-4. Commit and push to `main`, and wait until **Build Skymere APK** has passed.
+4. Add the version at the end of `News.ALL` in `data/News.kt`, so that people who update see what is new:
+   - Only fixes: `News(3, listOf("One line for each fix."))`. They appear on a small card.
+   - Something to see or try: `News(3)`, and its parts in `ui/WhatsNew.kt`. They appear on a page.
+5. Commit and push to `main`, and wait until **Build Skymere APK** has passed.
 
 The first release uses the numbers that are already there.
 
