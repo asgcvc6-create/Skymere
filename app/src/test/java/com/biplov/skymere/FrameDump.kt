@@ -94,6 +94,11 @@ class FrameDump {
             val d = Sample.places[if (q.facts.cold < -8) 6 else 1].day; val p = ScenePlace(q.name, 5000 + i * 7919, d, look = look)
             tall(p, 13.0, "region${i / 8}"); if (i % 3 == 0) tall(p, if (i % 2 == 0) 18.0 else 21.0, "regionlate")
             if (i % 4 == 1) save(p, 10.0, layout(p, 2400, 1080, 2.625f, Insets(132, 63, 0, 63)), 2.625f, "regionwide") }
+        // The four scenes of a few places: ordinary towns, a city with a landmark of its own, and one that starts with the lake.
+        fun town(name: String, region: String, country: String, lat: Double, lon: Double, people: Int, facts: Facts) = com.biplov.skymere.data.Place(1, name, region, country, lat, lon, people, facts)
+        listOf(town("Margao", "Goa", "India", 15.27, 73.96, 87_650, Facts(10, 140, 5, 2900, 26, 29)), town("Salina", "Kansas", "United States", 38.84, -97.61, 46_000, Facts(370, 400, 0, 750, -1, 27)), com.biplov.skymere.data.FAMOUS[0].place, com.biplov.skymere.data.FAMOUS[5].place,
+            town("Hallstatt", "Upper Austria", "Austria", 47.56, 13.65, 750, Facts(511, 2100, 0, 1700, -3, 17)), town("Meknes", "Fes-Meknes", "Morocco", 33.9, -5.55, 520_000, Facts(550, 700, 0, 520, 10, 27))).forEachIndexed { i, q -> for (n in 0..3) q.copy(scene = n).let { t -> println("SCENE ${q.name} $n ${t.look?.main} ${t.look?.second}")
+            tall(ScenePlace(t.name, t.seed, Sample.places[if (i % 2 == 0) 1 else 3].day, look = t.look), if (n == 3) 18.1 else if (n == 2) 21.0 else 13.0, "scenes${i / 3}") } }
         // The main scene and the strip over the open week, with the forecast that ScreenDump shows, so the two can be laid together.
         val f = com.biplov.skymere.data.Forecast(javaClass.getResource("/api/mumbai.json")!!.readText(), 0); val now = 1798097000000L; val mumbai = com.biplov.skymere.data.FAMOUS[0].place; val room = (0..6).maxOf { Digits.room(f.day(it)!!) }
         for ((n, w) in listOf("" to Triple(1080, 2400, 2.625f), "side" to Triple(2400, 1080, 2.625f), "tablet" to Triple(2560, 1600, 2f), "tall" to Triple(1600, 2560, 2f))) for (d in if (n == "") listOf(0, 2) else listOf(0)) for (rise in listOf(0f, .2f, 1f)) {

@@ -16,7 +16,8 @@ data class Facts(val height: Int, val peak: Int, val sea: Int, val rain: Int, va
 enum class Ground { FLAT, LOW_HILLS, HIGH_HILLS, SNOW_PEAKS, DUNES, MESAS }
 enum class Trees { PALM, JUNGLE, BROAD, PINE, ACACIA, CYPRESS, NONE }
 enum class Piece { TEMPLE_TOWER, TEMPLE, MOSQUE, CHURCH, ONION_DOMES, STUPA, PAGODA, FORT, WINDMILL, LIGHTHOUSE, WATCHTOWER, PYLONS, TURBINES, WATER_TOWER, CRANES, CABLE_CAR, BRIDGE, GURDWARA, BENT_ROOFS, RIBBED_TOWER, PRAYER_HALL, STEP_POOL, TIMBER_TOWER,
-    CAPITOL, BARN, WINDPUMP, TORII, KEEP, GATE_TOWER, CAMPANILE, CASTLE, BLUE_DOMES, TWIN_TOWERS, STEP_PYRAMID, SQUARE_MINARET, TILED_PORTAL, STAVE_CHURCH, GOLDEN_ROOFS, SPLIT_GATE, MUD_MOSQUE, CLOCK_TOWER, BAOBABS }
+    CAPITOL, BARN, WINDPUMP, TORII, KEEP, GATE_TOWER, CAMPANILE, CASTLE, BLUE_DOMES, TWIN_TOWERS, STEP_PYRAMID, SQUARE_MINARET, TILED_PORTAL, STAVE_CHURCH, GOLDEN_ROOFS, SPLIT_GATE, MUD_MOSQUE, CLOCK_TOWER, BAOBABS,
+    BAZAAR_CLOCK, STATION, BANYAN, STONE_BRIDGE, VIADUCT, MARKET_HALL, TOWN_HALL, BANDSTAND, WIND_TOWERS, CITY_GATE, GARDEN_PAVILION, SHOP_HOUSES, FERRIS_WHEEL, WATER_MILL, TOWN_WALLS, FISHING_NETS }
 /** How people build: ordinary houses, red tiles over a veranda, carved balconies, bamboo on stilts, and the houses of other parts of the world. */
 enum class Homes { PLAIN, TILED, BALCONIES, STILTS, PORCH, EAVES, CANAL, TIMBERED, SHUTTERS, CUBES, PAINTED, MUD, BOARDS, BRICK }
 /** What lies between the houses and the water, or on the slopes. */
@@ -38,12 +39,19 @@ data class Look(val seed: Int, val ground: Ground, val trees: Trees, val green: 
             else -> country
         }
 
-        /** Null means the lake with the cottage: a small place among cool, wooded mountains. */
-        fun of(seed: Int, land: String, region: String, people: Int, f: Facts): Look? { val country = usual(land)
+        private fun size(people: Int) = if (people < 20_000) 0 else if (people < 350_000) 1 else if (people < 3_000_000) 2 else 3
+        private fun Facts.rise() = peak - height
+        private fun Facts.dry() = rain < 300 && warm > 17 && cold > 2
+        private fun Facts.coast() = sea >= 3
+
+        /**
+         * Null means the lake with the cottage: a small place among cool, wooded mountains.
+         * With a [landmark] of its own it is never the lake, and nothing [TRADITIONAL] stands beside that one. [alone] leaves out the second building.
+         */
+        fun of(seed: Int, land: String, region: String, people: Int, f: Facts, landmark: Piece? = null, alone: Boolean = false): Look? { val country = usual(land)
             val r = Rng(seed); fun <T> pick(vararg a: T) = a[(r.next() * a.size).toInt()]
-            val rise = f.peak - f.height; val tropical = f.cold >= 17; val dry = f.rain < 300 && f.warm > 17 && f.cold > 2; val polar = f.warm < 10 && f.cold < -3; val coast = f.sea >= 3
-            val size = if (people < 20_000) 0 else if (people < 350_000) 1 else if (people < 3_000_000) 2 else 3
-            if (size == 0 && rise >= 350 && f.cold < 6 && f.warm in 8..22 && f.rain > 450 && !coast && country !in EAST) return null
+            val rise = f.rise(); val tropical = f.cold >= 17; val dry = f.dry(); val polar = f.warm < 10 && f.cold < -3; val coast = f.coast(); val size = size(people)
+            if (landmark == null && size == 0 && rise >= 350 && f.cold < 6 && f.warm in 8..22 && f.rain > 450 && !coast && country !in EAST) return null
             val ground = when {
                 rise >= 500 && f.cold - rise * .0065 < -4 -> Ground.SNOW_PEAKS
                 dry && rise < 160 -> Ground.DUNES
@@ -63,7 +71,63 @@ data class Look(val seed: Int, val ground: Ground, val trees: Trees, val green: 
                 f.rain > 1400 && f.cold > 8 -> Trees.JUNGLE
                 else -> Trees.BROAD
             }
-            val northeast = region in NORTHEAST; val kits = ArrayList<Piece>()
+            val northeast = region in NORTHEAST; val kits = typical(country, region, f, size)
+            val useful = ArrayList<Piece>()
+            if (coast) useful += if (size >= 2) listOf(Piece.CRANES, Piece.LIGHTHOUSE) else listOf(Piece.LIGHTHOUSE)
+            if (dry) useful += listOf(Piece.PYLONS, Piece.WATER_TOWER)
+            else if (rise >= 230) useful += if (tropical || trees == Trees.JUNGLE) listOf(Piece.WATCHTOWER, Piece.PYLONS) else listOf(Piece.CABLE_CAR, Piece.PYLONS, Piece.WATCHTOWER)
+            if (!coast && !dry && rise < 230) useful += when { country in setOf("United States", "Canada", "Australia") -> listOf(Piece.WATER_TOWER, Piece.TURBINES); country in EUROPE -> listOf(Piece.TURBINES, Piece.PYLONS); trees == Trees.ACACIA -> listOf(Piece.WATCHTOWER, Piece.PYLONS); else -> listOf(Piece.PYLONS, Piece.WATER_TOWER) }
+            if (size >= 2 && !dry && rise < 230) useful += Piece.BRIDGE
+            val main = (if (kits.isEmpty()) null else pick(*kits.toTypedArray())).let { landmark ?: it }
+            if (country != "India") { // what else is typical there takes the place of masts and power lines
+                val more = beside(country, size).filter { it != main }
+                if (more.isNotEmpty() || kits.size == 1 && kits[0] >= Piece.CAPITOL) { useful -= setOf(Piece.PYLONS, Piece.WATCHTOWER, Piece.WATER_TOWER); useful += more; useful += more; if (size == 2) useful -= Piece.BRIDGE }
+                if (country in MOSQUES) useful -= setOf(Piece.CABLE_CAR, Piece.TURBINES)
+            }
+            if (landmark != null) { useful.removeAll { it in TRADITIONAL || it == main }; if (main == Piece.FERRIS_WHEEL || main == Piece.VIADUCT) useful -= setOf(Piece.TURBINES, Piece.BRIDGE, Piece.CRANES) }
+            val second = (if (useful.isEmpty()) null else pick(*useful.toTypedArray())).takeIf { !alone }
+            val front = when {
+                dry -> pick(Front.WIRES, Front.ROCKS, Front.PALMS)
+                trees == Trees.ACACIA -> pick(Front.FENCE, Front.REEDS, Front.WIRES)
+                tropical || trees == Trees.JUNGLE -> if (size >= 2 && rise < 230) pick(Front.PALMS, Front.RAIL, Front.GARDEN) else pick(Front.GARDEN, Front.FENCE, Front.WIRES)
+                size >= 2 -> pick(Front.LAMPS, Front.RAIL, Front.WIRES)
+                coast -> pick(Front.ROCKS, Front.JETTY)
+                else -> pick(Front.REEDS, Front.FENCE, Front.JETTY, Front.WIRES)
+            }
+            val green = !dry && !polar && f.rain > 1100 && f.cold > 3; val india = country == "India"
+            val tea = f.rain > 1500 && rise >= 230 && f.cold > 8 && (northeast || region in setOf("West Bengal", "Kerala") || country in setOf("Sri Lanka", "China", "Japan", "Taiwan", "Kenya"))
+            val homes = when {
+                region == "Kerala" || region == "Goa" || region == "Karnataka" && coast || country == "Sri Lanka" -> Homes.TILED
+                region == "Rajasthan" || region == "Gujarat" -> Homes.BALCONIES
+                northeast && region != "Sikkim" || country in ON_STILTS && size <= 1 -> Homes.STILTS
+                country in setOf("United States", "Canada", "Australia", "New Zealand") && !dry -> Homes.PORCH
+                country in EAST && country != "Vietnam" -> Homes.EAVES
+                country in setOf("Netherlands", "Belgium", "Denmark") -> Homes.CANAL
+                country in BEAMS -> Homes.TIMBERED
+                country in setOf("Greece", "Cyprus", "Tunisia") -> Homes.CUBES
+                country in setOf("Italy", "France", "Spain", "Portugal", "Croatia", "Malta", "Albania", "Montenegro", "Monaco", "San Marino") -> Homes.SHUTTERS
+                country in LATIN || country in ISLANDS || country == "Mexico" || country == "Guatemala" || country == "Honduras" -> Homes.PAINTED
+                f.rain < 600 && (country in MOSQUES && country !in setOf("Türkiye", "Azerbaijan", "Kazakhstan", "Kyrgyzstan", "Lebanon") || country == "Burkina Faso") -> Homes.MUD
+                country in setOf("Norway", "Sweden", "Finland", "Iceland", "Estonia", "Latvia", "Lithuania", "Greenland", "Faroe Islands", "Svalbard") -> Homes.BOARDS
+                country in setOf("United Kingdom", "Ireland") -> Homes.BRICK
+                else -> Homes.PLAIN
+            }
+            val field = when {
+                region == "Gujarat" && f.rain < 650 -> Field.SALT
+                !coast && rise < 300 && region in setOf("Uttar Pradesh", "Bihar", "Uttarakhand") -> Field.STEPS
+                india && region in setOf("Punjab", "Haryana", "Chandigarh") -> Field.BLOSSOM
+                !tea && !dry && rise >= 300 && f.rain > 1200 && f.cold > 3 && (northeast || region in setOf("Himachal Pradesh", "Uttarakhand") || country in TERRACED) -> Field.TERRACES
+                coast && f.cold >= 20 && (f.rain > 1200 && region in setOf("West Bengal", "Andhra Pradesh") || f.rain > 1700 && r.next() < .5) -> Field.MANGROVES
+                else -> Field.NONE
+            }
+            val raised = main != null && green && main !in setOf(Piece.TORII, Piece.CASTLE, Piece.BARN, Piece.SPLIT_GATE) && main != Piece.STEP_POOL && main != Piece.FORT && main < Piece.BAZAAR_CLOCK && field != Field.STEPS && ground != Ground.FLAT && ground != Ground.DUNES && r.next() < .55
+            return Look(seed, ground, trees, green, sand = dry, coast, size, flatRoofs = dry || country in MOSQUES && f.rain < 600,
+                tinRoofs = northeast || tropical && rise >= 230, tea, steep = if (region in NORTHEAST) 2 else if (rise < 400) 0 else if (rise < 900) 1 else 2, main, second, front,
+                homes, field, raised, spit = if (r.next() < .45) (if (r.next() < .5) -1 else 1) else 0)
+        }
+
+        /** What a place is known by, the more likely ones more than once. */
+        private fun typical(country: String, region: String, f: Facts, size: Int): List<Piece> { val kits = ArrayList<Piece>(); val rise = f.rise(); val dry = f.dry(); val coast = f.coast()
             when {
                 region in setOf("Tamil Nadu", "Andhra Pradesh", "Karnataka", "Puducherry") -> kits += Piece.TEMPLE_TOWER
                 region == "Telangana" -> kits += listOf(Piece.MOSQUE, Piece.TEMPLE_TOWER)
@@ -111,63 +175,48 @@ data class Look(val seed: Int, val ground: Ground, val trees: Trees, val green: 
                 country == "Netherlands" -> kits += listOf(Piece.WINDMILL, Piece.CHURCH)
                 country in CHURCHES -> kits += Piece.CHURCH
             }
-            val useful = ArrayList<Piece>()
-            if (coast) useful += if (size >= 2) listOf(Piece.CRANES, Piece.LIGHTHOUSE) else listOf(Piece.LIGHTHOUSE)
-            if (dry) useful += listOf(Piece.PYLONS, Piece.WATER_TOWER)
-            else if (rise >= 230) useful += if (tropical || trees == Trees.JUNGLE) listOf(Piece.WATCHTOWER, Piece.PYLONS) else listOf(Piece.CABLE_CAR, Piece.PYLONS, Piece.WATCHTOWER)
-            if (!coast && !dry && rise < 230) useful += when { country in setOf("United States", "Canada", "Australia") -> listOf(Piece.WATER_TOWER, Piece.TURBINES); country in EUROPE -> listOf(Piece.TURBINES, Piece.PYLONS); trees == Trees.ACACIA -> listOf(Piece.WATCHTOWER, Piece.PYLONS); else -> listOf(Piece.PYLONS, Piece.WATER_TOWER) }
-            if (size >= 2 && !dry && rise < 230) useful += Piece.BRIDGE
-            val main = if (kits.isEmpty()) null else pick(*kits.toTypedArray())
-            if (country != "India") { // what else is typical there takes the place of masts and power lines
-                val more = when (country) {
-                    "United States", "Canada" -> if (size >= 2) listOf(Piece.CHURCH) else listOf(Piece.WATER_TOWER, Piece.CHURCH)
-                    "Australia" -> listOf(Piece.WINDPUMP, Piece.WATER_TOWER); "Japan" -> listOf(Piece.TORII, Piece.PAGODA); "China", "South Korea", "North Korea", "Vietnam" -> listOf(Piece.PAGODA)
-                    "Thailand", "Laos", "Cambodia" -> listOf(Piece.STUPA); "Netherlands" -> listOf(Piece.WINDMILL, Piece.CHURCH); "Italy", "Croatia", "Slovenia", "Spain", "Portugal", "Malta" -> listOf(Piece.CAMPANILE)
-                    in BEAMS, "France", "Luxembourg", "United Kingdom", "Ireland", "Norway", "New Zealand", "South Africa", "Belgium", "Denmark" -> listOf(Piece.CHURCH); "Botswana", "Zimbabwe", "Zambia", "Malawi", "Senegal", "Tanzania", "Madagascar" -> listOf(Piece.WATCHTOWER)
-                    else -> if (country in LATIN || country in setOf("Mexico", "Guatemala", "Honduras", "Philippines")) listOf(Piece.CHURCH) else emptyList()
-                }.filter { it != main }
-                if (more.isNotEmpty() || kits.size == 1 && kits[0] >= Piece.CAPITOL) { useful -= setOf(Piece.PYLONS, Piece.WATCHTOWER, Piece.WATER_TOWER); useful += more; useful += more; if (size == 2) useful -= Piece.BRIDGE }
-                if (country in MOSQUES) useful -= setOf(Piece.CABLE_CAR, Piece.TURBINES)
+            return kits
+        }
+        /** What often stands beside that outside India. */
+        private fun beside(country: String, size: Int) = when (country) {
+            "United States", "Canada" -> if (size >= 2) listOf(Piece.CHURCH) else listOf(Piece.WATER_TOWER, Piece.CHURCH)
+            "Australia" -> listOf(Piece.WINDPUMP, Piece.WATER_TOWER); "Japan" -> listOf(Piece.TORII, Piece.PAGODA); "China", "South Korea", "North Korea", "Vietnam" -> listOf(Piece.PAGODA)
+            "Thailand", "Laos", "Cambodia" -> listOf(Piece.STUPA); "Netherlands" -> listOf(Piece.WINDMILL, Piece.CHURCH); "Italy", "Croatia", "Slovenia", "Spain", "Portugal", "Malta" -> listOf(Piece.CAMPANILE)
+            in BEAMS, "France", "Luxembourg", "United Kingdom", "Ireland", "Norway", "New Zealand", "South Africa", "Belgium", "Denmark" -> listOf(Piece.CHURCH); "Botswana", "Zimbabwe", "Zambia", "Malawi", "Senegal", "Tanzania", "Madagascar" -> listOf(Piece.WATCHTOWER)
+            else -> if (country in LATIN || country in setOf("Mexico", "Guatemala", "Honduras", "Philippines")) listOf(Piece.CHURCH) else emptyList()
+        }
+
+        /** The older landmarks, most of them centuries old, which a region is often known by. */
+        internal val TRADITIONAL = setOf(Piece.TEMPLE_TOWER, Piece.TEMPLE, Piece.MOSQUE, Piece.CHURCH, Piece.ONION_DOMES, Piece.STUPA, Piece.PAGODA, Piece.GURDWARA, Piece.BENT_ROOFS, Piece.RIBBED_TOWER, Piece.PRAYER_HALL, Piece.TIMBER_TOWER,
+            Piece.TORII, Piece.CAMPANILE, Piece.BLUE_DOMES, Piece.TWIN_TOWERS, Piece.SQUARE_MINARET, Piece.TILED_PORTAL, Piece.STAVE_CHURCH, Piece.GOLDEN_ROOFS, Piece.SPLIT_GATE, Piece.MUD_MOSQUE)
+        /** How many scenes there are for each place. */
+        const val SCENES = 4
+
+        /**
+         * The landmarks of a place's scenes, all different, the one it starts with first. One of them is [TRADITIONAL], and that comes first in about one place out of four.
+         * Where the first scene is [settled] already it stays empty here. It may be a look the place had [before], and then nothing in that one comes again.
+         */
+        fun landmarks(seed: Int, land: String, region: String, people: Int, f: Facts, settled: Boolean = false, before: Look? = null): List<Piece?> {
+            val country = usual(land); val size = size(people); val hilly = f.rise() >= 230; val dry = f.dry(); val coast = f.coast(); val kits = typical(country, region, f, size)
+            val r = Rng(seed xor 0x51ED27); val list = LinkedHashSet<Piece>(kits.filter { it !in TRADITIONAL }); fun add(vararg p: Piece) { list += p }
+            when {
+                country in SOUTH_ASIA -> { add(Piece.BAZAAR_CLOCK, Piece.STATION, Piece.MARKET_HALL); if (hilly) add(Piece.VIADUCT) else if (!dry) add(Piece.BANYAN); if (coast) add(Piece.FISHING_NETS); if (dry || region == "Rajasthan" || country == "Pakistan") add(Piece.CITY_GATE); if (size >= 2) add(Piece.FERRIS_WHEEL) }
+                country in setOf("United States", "Canada") -> { add(Piece.STATION, Piece.BANDSTAND); if (size >= 1) add(Piece.FERRIS_WHEEL, Piece.MARKET_HALL) else if (dry) add(Piece.WINDPUMP) else add(Piece.WATER_MILL) }
+                country in setOf("United Kingdom", "Ireland", "Australia", "New Zealand", "South Africa") -> { add(Piece.CLOCK_TOWER, Piece.BANDSTAND, Piece.STATION, Piece.MARKET_HALL); if (country == "United Kingdom" || country == "Ireland") add(Piece.STONE_BRIDGE, if (hilly) Piece.VIADUCT else Piece.WATER_MILL); if (coast) add(Piece.FERRIS_WHEEL) }
+                country in EAST -> { add(Piece.GARDEN_PAVILION, Piece.STATION); if (size >= 2) add(Piece.FERRIS_WHEEL); if (country in setOf("Taiwan", "Hong Kong", "Macao", "Vietnam")) add(Piece.SHOP_HOUSES) else if (country != "Japan") add(Piece.STONE_BRIDGE) else add(Piece.WATER_MILL) }
+                country in ON_STILTS || country == "Singapore" -> { add(Piece.SHOP_HOUSES, Piece.MARKET_HALL, Piece.BANYAN); if (coast) add(Piece.FISHING_NETS); if (size >= 1) add(Piece.STATION, Piece.FERRIS_WHEEL) }
+                country in setOf("Italy", "Spain", "Portugal", "Greece", "Cyprus", "Croatia", "Slovenia", "Montenegro", "Albania", "Malta", "San Marino") -> { add(Piece.STONE_BRIDGE, Piece.MARKET_HALL, Piece.TOWN_WALLS, Piece.STATION, Piece.BANDSTAND); if (hilly) add(Piece.VIADUCT) }
+                country in ONIONS -> add(Piece.TOWN_WALLS, Piece.STATION, Piece.MARKET_HALL, Piece.FERRIS_WHEEL, Piece.BANDSTAND)
+                country in EUROPE -> { add(Piece.TOWN_HALL, Piece.MARKET_HALL, Piece.STONE_BRIDGE, Piece.STATION); if (country != "Iceland") add(Piece.TOWN_WALLS); if (hilly) add(Piece.VIADUCT) else add(Piece.WATER_MILL) }
+                country in LATIN || country in ISLANDS || country in setOf("Mexico", "Guatemala", "Honduras") -> { add(Piece.BANDSTAND, Piece.STATION, Piece.MARKET_HALL); if (size >= 1) add(Piece.FERRIS_WHEEL); if (hilly) add(Piece.VIADUCT) }
+                country in MOSQUES && country !in setOf("Kazakhstan", "Kyrgyzstan", "Azerbaijan", "Kosovo") -> { add(Piece.CITY_GATE, Piece.WIND_TOWERS, Piece.STATION); if (size >= 2) add(Piece.FERRIS_WHEEL, Piece.MARKET_HALL) else add(Piece.FORT) }
+                else -> add(Piece.STATION, Piece.MARKET_HALL, Piece.FERRIS_WHEEL, Piece.BANDSTAND)
             }
-            val second = if (useful.isEmpty()) null else pick(*useful.toTypedArray())
-            val front = when {
-                dry -> pick(Front.WIRES, Front.ROCKS, Front.PALMS)
-                trees == Trees.ACACIA -> pick(Front.FENCE, Front.REEDS, Front.WIRES)
-                tropical || trees == Trees.JUNGLE -> if (size >= 2 && rise < 230) pick(Front.PALMS, Front.RAIL, Front.GARDEN) else pick(Front.GARDEN, Front.FENCE, Front.WIRES)
-                size >= 2 -> pick(Front.LAMPS, Front.RAIL, Front.WIRES)
-                coast -> pick(Front.ROCKS, Front.JETTY)
-                else -> pick(Front.REEDS, Front.FENCE, Front.JETTY, Front.WIRES)
-            }
-            val green = !dry && !polar && f.rain > 1100 && f.cold > 3; val india = country == "India"
-            val tea = f.rain > 1500 && rise >= 230 && f.cold > 8 && (northeast || region in setOf("West Bengal", "Kerala") || country in setOf("Sri Lanka", "China", "Japan", "Taiwan", "Kenya"))
-            val homes = when {
-                region == "Kerala" || region == "Goa" || region == "Karnataka" && coast || country == "Sri Lanka" -> Homes.TILED
-                region == "Rajasthan" || region == "Gujarat" -> Homes.BALCONIES
-                northeast && region != "Sikkim" || country in ON_STILTS && size <= 1 -> Homes.STILTS
-                country in setOf("United States", "Canada", "Australia", "New Zealand") && !dry -> Homes.PORCH
-                country in EAST && country != "Vietnam" -> Homes.EAVES
-                country in setOf("Netherlands", "Belgium", "Denmark") -> Homes.CANAL
-                country in BEAMS -> Homes.TIMBERED
-                country in setOf("Greece", "Cyprus", "Tunisia") -> Homes.CUBES
-                country in setOf("Italy", "France", "Spain", "Portugal", "Croatia", "Malta", "Albania", "Montenegro", "Monaco", "San Marino") -> Homes.SHUTTERS
-                country in LATIN || country in ISLANDS || country == "Mexico" || country == "Guatemala" || country == "Honduras" -> Homes.PAINTED
-                f.rain < 600 && (country in MOSQUES && country !in setOf("Türkiye", "Azerbaijan", "Kazakhstan", "Kyrgyzstan", "Lebanon") || country == "Burkina Faso") -> Homes.MUD
-                country in setOf("Norway", "Sweden", "Finland", "Iceland", "Estonia", "Latvia", "Lithuania", "Greenland", "Faroe Islands", "Svalbard") -> Homes.BOARDS
-                country in setOf("United Kingdom", "Ireland") -> Homes.BRICK
-                else -> Homes.PLAIN
-            }
-            val field = when {
-                region == "Gujarat" && f.rain < 650 -> Field.SALT
-                !coast && rise < 300 && region in setOf("Uttar Pradesh", "Bihar", "Uttarakhand") -> Field.STEPS
-                india && region in setOf("Punjab", "Haryana", "Chandigarh") -> Field.BLOSSOM
-                !tea && !dry && rise >= 300 && f.rain > 1200 && f.cold > 3 && (northeast || region in setOf("Himachal Pradesh", "Uttarakhand") || country in TERRACED) -> Field.TERRACES
-                coast && f.cold >= 20 && (f.rain > 1200 && region in setOf("West Bengal", "Andhra Pradesh") || f.rain > 1700 && r.next() < .5) -> Field.MANGROVES
-                else -> Field.NONE
-            }
-            val raised = main != null && green && main !in setOf(Piece.TORII, Piece.CASTLE, Piece.BARN, Piece.SPLIT_GATE) && main != Piece.STEP_POOL && main != Piece.FORT && field != Field.STEPS && ground != Ground.FLAT && ground != Ground.DUNES && r.next() < .55
-            return Look(seed, ground, trees, green, sand = dry, coast, size, flatRoofs = dry || country in MOSQUES && f.rain < 600,
-                tinRoofs = northeast || tropical && rise >= 230, tea, steep = if (region in NORTHEAST) 2 else if (rise < 400) 0 else if (rise < 900) 1 else 2, main, second, front,
-                homes, field, raised, spit = if (r.next() < .45) (if (r.next() < .5) -1 else 1) else 0)
+            if (coast) add(Piece.LIGHTHOUSE); val had = setOf(before?.main, before?.second); list.removeAll { it in had }; if (list.size < SCENES) list += listOf(Piece.MARKET_HALL, Piece.BANDSTAND, Piece.CLOCK_TOWER, Piece.STATION).filter { it !in had }
+            val order = ArrayList<Piece?>(); val rest = ArrayList(list); while (rest.isNotEmpty()) order += rest.removeAt((r.next() * rest.size).toInt())
+            val old = kits.filter { it in TRADITIONAL }.ifEmpty { beside(country, size).filter { it in TRADITIONAL } }.ifEmpty { if (country == "India") listOf(Piece.TEMPLE) else if (country in MOSQUES) listOf(Piece.MOSQUE) else if (country in CHURCHES || country in FARAWAY) listOf(Piece.CHURCH) else emptyList() }
+            if (old.isNotEmpty() && had.none { it in TRADITIONAL }) { val p = old[(r.next() * old.size).toInt()]; val first = r.next() < .25; val later = (r.next() * (SCENES - 1)).toInt(); order.add(if (settled) later else if (first) 0 else 1 + later, p) }
+            return (if (settled) listOf(null) + order else order).take(SCENES)
         }
 
         private val NORTHEAST = setOf("Assam", "Meghalaya", "Nagaland", "Manipur", "Mizoram", "Tripura", "Arunachal Pradesh", "Sikkim")
@@ -178,6 +227,8 @@ data class Look(val seed: Int, val ground: Ground, val trees: Trees, val green: 
         private val EAST = setOf("Japan", "China", "South Korea", "North Korea", "Taiwan", "Vietnam", "Hong Kong", "Macao")
         /** Bright wooden houses, around the Caribbean and off West Africa. */
         private val ISLANDS = setOf("Bahamas", "Barbados", "Jamaica", "Haiti", "Trinidad and Tobago", "Antigua and Barbuda", "Belize", "Curaçao", "Aruba", "Guyana", "Suriname", "Cabo Verde", "Dominica", "Grenada", "Saint Lucia", "Martinique", "Guadeloupe")
+        private val SOUTH_ASIA = setOf("India", "Pakistan", "Bangladesh", "Nepal", "Sri Lanka", "Bhutan")
+        private val FARAWAY = setOf("United States", "Australia", "Namibia", "Botswana", "Zimbabwe", "Zambia", "Malawi", "Tanzania", "Madagascar")
         private val STUPAS = setOf("Thailand", "Myanmar", "Laos", "Cambodia", "Bhutan", "Mongolia")
         private val MOSQUES = setOf("Pakistan", "Bangladesh", "Afghanistan", "Iran", "Iraq", "Türkiye", "Saudi Arabia", "United Arab Emirates", "Qatar", "Kuwait", "Bahrain", "Oman", "Yemen", "Jordan", "Syria", "Lebanon", "Palestine", "Egypt",
             "Libya", "Tunisia", "Algeria", "Morocco", "Mauritania", "Senegal", "Mali", "Niger", "Sudan", "Somalia", "Djibouti", "Indonesia", "Malaysia", "Brunei", "Maldives", "Uzbekistan", "Turkmenistan", "Tajikistan", "Kyrgyzstan", "Kazakhstan", "Azerbaijan", "Kosovo", "Chad", "Gambia", "Guinea", "Guinea-Bissau", "Comoros")

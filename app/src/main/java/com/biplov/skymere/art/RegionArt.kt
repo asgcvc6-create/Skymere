@@ -69,7 +69,7 @@ private fun Brush.region(k: Look) {
     if (lift > 0) rise(mx, lift + 1, 32.0); hy -= rnd(lift * u); k.main?.let { piece(it, mx, s) }; hy += rnd(lift * u)
 
     if (k.size <= 1 || !hilly) {
-        val houses = if (k.size == 0) 4 else if (k.abroad) ((right - left) / (if (k.size == 1) 25 else 19)).toInt() else if (k.size == 1) 11 else if (k.homes != Homes.PLAIN) 10 else 7; val free = if (k.main != null && k.main >= Piece.CAPITOL) 38 else 27
+        val houses = if (k.size == 0) 4 else if (k.abroad) ((right - left) / (if (k.size == 1) 25 else 19)).toInt() else if (k.size == 1) 11 else if (k.homes != Homes.PLAIN) 10 else 7; val free = k.main.broad(if (k.main != null && k.main >= Piece.CAPITOL) 38.0 else 27.0)
         repeat(houses) { i -> val x = left + (right - left) * (i + .2 + r.next() * .6) / houses; if ((k.main == null || lift > 0 || abs(x - mx) > free) && abs(x - sx) > 9) house(k, x, 0.0, 13 + r.next() * 8) }
     }
     grove(k, mx, sx)
@@ -182,7 +182,7 @@ private fun Brush.grove(k: Look, mx: Double, sx: Double) {
     val n = when (k.trees) { Trees.NONE -> 0; Trees.ACACIA -> 6; Trees.PALM -> if (k.sand) 6 else 11; Trees.CYPRESS -> if (k.abroad) 9 else 15; else -> if (k.abroad && k.size >= 1) 8 else 15 } * if (wide) 2 else 1
     repeat(n) {
         val x = left + (right - left) * (it + r.next()) / n
-        if (abs(x - mx) < 23 && k.main != null || abs(x - sx) < 11) return@repeat
+        if (abs(x - mx) < k.main.broad(23.0) && k.main != null || abs(x - sx) < 11) return@repeat
         when (k.trees) {
             Trees.PALM -> palm(x, 1.0, 24 + r.next() * 20, TREE, r.next() * .34 - .17)
             Trees.PINE -> pine(x, 0.0, 13 + r.next() * 12)
@@ -192,7 +192,7 @@ private fun Brush.grove(k: Look, mx: Double, sx: Double) {
             else -> tree(x, 0.0, 11 + r.next() * 9)
         }
     }
-    if (!k.sand && k.trees != Trees.NONE) { var x = left; while (x < right) { if (abs(x - mx) > 20 || k.main == null) disc(x, 0.5, 2.5 + r.next() * 2, 2 + r.next() * 1.6, TREE) { _, j -> .2 + j * .3 + r.next() * .2 }; x += 5 + r.next() * 9 } }
+    if (!k.sand && k.trees != Trees.NONE) { var x = left; while (x < right) { if (abs(x - mx) > k.main.broad(20.0) || k.main == null) disc(x, 0.5, 2.5 + r.next() * 2, 2 + r.next() * 1.6, TREE) { _, j -> .2 + j * .3 + r.next() * .2 }; x += 5 + r.next() * 9 } }
 }
 
 internal fun Brush.house(k: Look, x: Double, y: Double, wide: Double) {
@@ -215,10 +215,14 @@ private fun Brush.hillTown(k: Look, s: Double) {
         house(k, x, y, 10 + r.next() * 6); if (r.next() < .7) tree(x + 8 + r.next() * 5, y - 2, 7 + r.next() * 5) }
 }
 
+/** How far to each side a landmark spreads, so that no tree or house stands before it. */
+private fun Piece?.broad(usual: Double) = if (this == null || this < Piece.BAZAAR_CLOCK || this == Piece.VIADUCT) usual else when (this) { Piece.STATION, Piece.SHOP_HOUSES, Piece.CITY_GATE, Piece.TOWN_WALLS, Piece.GARDEN_PAVILION -> 56.0; Piece.FISHING_NETS -> 64.0; else -> 48.0 }
+
 /** How high a landmark reaches, in landmark units. */
 private val Piece.tall get() = when (this) { Piece.PRAYER_HALL -> 47.0; Piece.STEP_POOL -> 61.0; Piece.FORT -> 62.0; Piece.TIMBER_TOWER, Piece.STUPA -> 64.0; Piece.ONION_DOMES -> 67.0; Piece.CHURCH -> 83.0
     Piece.BARN -> 45.0; Piece.WINDPUMP -> 70.0; Piece.TORII -> 47.0; Piece.KEEP, Piece.CASTLE, Piece.TILED_PORTAL -> 62.0; Piece.GATE_TOWER, Piece.GOLDEN_ROOFS, Piece.SPLIT_GATE -> 59.0; Piece.CAPITOL, Piece.STAVE_CHURCH -> 65.0
-    Piece.BLUE_DOMES -> 42.0; Piece.TWIN_TOWERS, Piece.MUD_MOSQUE -> 56.0; Piece.STEP_PYRAMID -> 51.0; Piece.BAOBABS -> 48.0; else -> 77.0 }
+    Piece.BLUE_DOMES -> 42.0; Piece.TWIN_TOWERS, Piece.MUD_MOSQUE -> 56.0; Piece.STEP_PYRAMID -> 51.0; Piece.BAOBABS -> 48.0
+    Piece.BAZAAR_CLOCK, Piece.TOWN_HALL -> 76.0; Piece.STATION, Piece.VIADUCT, Piece.BANDSTAND, Piece.WIND_TOWERS -> 60.0; Piece.BANYAN, Piece.CITY_GATE, Piece.GARDEN_PAVILION, Piece.WATER_MILL -> 54.0; Piece.SHOP_HOUSES -> 43.0; Piece.MARKET_HALL -> 59.0; Piece.STONE_BRIDGE, Piece.FERRIS_WHEEL -> 70.0; Piece.TOWN_WALLS, Piece.FISHING_NETS -> 66.0; else -> 77.0 }
 
 private fun Brush.piece(p: Piece, x: Double, s: Double) = when (p) {
     Piece.TEMPLE_TOWER -> templeTower(x); Piece.TEMPLE -> temple(x); Piece.MOSQUE -> mosque(x); Piece.CHURCH -> church(x); Piece.ONION_DOMES -> onions(x); Piece.STUPA -> stupa(x)
@@ -228,6 +232,8 @@ private fun Brush.piece(p: Piece, x: Double, s: Double) = when (p) {
     Piece.CAPITOL -> capitol(x); Piece.BARN -> barn(x); Piece.WINDPUMP -> windpump(x); Piece.TORII -> torii(x); Piece.KEEP -> keep(x); Piece.GATE_TOWER -> gateTower(x); Piece.CAMPANILE -> campanile(x); Piece.CASTLE -> castle(x)
     Piece.BLUE_DOMES -> blueDomes(x); Piece.TWIN_TOWERS -> twinTowers(x); Piece.STEP_PYRAMID -> stepPyramid(x); Piece.SQUARE_MINARET -> squareMinaret(x); Piece.TILED_PORTAL -> tiledPortal(x); Piece.STAVE_CHURCH -> staveChurch(x)
     Piece.GOLDEN_ROOFS -> goldenRoofs(x); Piece.SPLIT_GATE -> splitGate(x); Piece.MUD_MOSQUE -> mudMosque(x); Piece.CLOCK_TOWER -> clockTower(x); Piece.BAOBABS -> baobabs(x)
+    Piece.BAZAAR_CLOCK -> bazaarClock(x); Piece.STATION -> station(x); Piece.BANYAN -> banyan(x); Piece.STONE_BRIDGE -> stoneBridge(x); Piece.VIADUCT -> viaduct(x); Piece.MARKET_HALL -> marketHall(x); Piece.TOWN_HALL -> townHall(x); Piece.BANDSTAND -> bandstand(x)
+    Piece.WIND_TOWERS -> windTowers(x); Piece.CITY_GATE -> cityGate(x); Piece.GARDEN_PAVILION -> gardenPavilion(x); Piece.SHOP_HOUSES -> shopHouses(x); Piece.FERRIS_WHEEL -> ferrisWheel(x); Piece.WATER_MILL -> waterMill(x); Piece.TOWN_WALLS -> townWalls(x); Piece.FISHING_NETS -> fishingNets(x)
 }
 
 /** South Indian gateway: stepped tiers crowded with painted figures. */

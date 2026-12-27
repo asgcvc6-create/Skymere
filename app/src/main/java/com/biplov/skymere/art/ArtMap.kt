@@ -91,10 +91,13 @@ class ArtMap(val w: Int, val h: Int) {
 /** The picture for a place: a city with its landmark, the look worked out from its surroundings, or the lake. */
 fun drawLand(l: SceneLayout, seed: Int, look: Look? = null): ArtMap {
     val map = ArtMap(l.w, l.h); val city = City.of(seed)
-    if (city == null && look != null) { val r = Rng(seed); drawRegion(look, Brush(map, l.horizon, l.bank, l.unit, l.w * (.28 + r.next() * .44), r, Noise(r), false)) }
+    if (city == null && look != null) { val r = Rng(seed); drawRegion(look, Brush(map, l.horizon, l.bank, l.unit, l.w * regionX(r), r, Noise(r), false)) }
     else if (city == null) drawLake(l, map) else { val r = Rng(seed); val noise = Noise(r); drawCity(city, Brush(map, l.horizon, l.bank, l.unit * if (l.card && city == City.KAWAGUCHIKO) .78 else 1.0, l.w * city.x(l.w, l.h), r, noise, false)) }
     return map
 }
+private fun regionX(r: Rng) = .28 + r.next() * .44
+/** The column where the landmark stands, or the cottage by the lake. */
+fun landmarkX(l: SceneLayout, seed: Int, look: Look? = null): Double { val city = City.of(seed); return if (city != null) l.w * city.x(l.w, l.h) else if (look != null) l.w * regionX(Rng(seed)) else l.originX + HOUSE_X * 2 + 24 }
 
 /** Half always rounds up, so shapes keep one-cell symmetry on both sides of zero. */
 internal fun rnd(v: Double): Int = floor(v + .5).toInt()

@@ -116,7 +116,7 @@ class ModelTest {
         // The rest of the world: whatever has not been drawn yet is, once.
         for (q in WORLD) for (n in 0..60) { val look = com.biplov.skymere.art.Look.of(n * 7919 + 5, q.country, q.region, q.people, q.facts) ?: continue; val parts = listOf(look.main, look.second, look.homes, look.field); if (seen.containsAll(parts)) continue; seen.addAll(parts)
             for (w in listOf(l, side, com.biplov.skymere.scene.SceneLayout.small(735, 268, 2.625f))) assertArrayEquals("${q.name} $look", com.biplov.skymere.art.drawLand(w, look.seed, look).rgba, com.biplov.skymere.art.drawLand(w, look.seed, look).rgba) }
-        for (p in com.biplov.skymere.art.Piece.entries) assertTrue("$p never appears", p in seen); for (g in com.biplov.skymere.art.Ground.entries) assertTrue("$g never appears", g in seen)
+        for (p in com.biplov.skymere.art.Piece.entries.filter { it < com.biplov.skymere.art.Piece.BAZAAR_CLOCK }) assertTrue("$p never appears", p in seen); for (g in com.biplov.skymere.art.Ground.entries) assertTrue("$g never appears", g in seen)
         for (h in com.biplov.skymere.art.Homes.entries + com.biplov.skymere.art.Field.entries + listOf(true, -1, 0, 1)) assertTrue("$h never appears", h in seen)
     }
 
