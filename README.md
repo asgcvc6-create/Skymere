@@ -27,13 +27,22 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/widgets.webp" width="363" alt="A finger taps the button on the large widget and the day in Mumbai moves on hour by hour, then returns to the present. Below it the small widget shows Paris, Tokyo and New York." />
+  <img src="docs/media/wallpaper.webp" width="270" alt="A city is chosen for the live wallpaper, with a look at black and white. Then the home screen goes through the day in New York, from morning snow through sunset to a clear night." />
+  <img src="docs/media/alerts.webp" width="270" alt="An alert says that rain is likely from 2 pm. The notifications are pulled down, the quiet one with the weather now is opened, and a tap on the alert opens the app, where a finger drags on to the rain." />
   <img src="docs/media/grey.webp" width="270" alt="Black and white is switched on in the settings. The page and the scene behind it turn to shades of grey." />
 </p>
 
 <p align="center">
-  <sub>Two home screen widgets &nbsp;·&nbsp; Black and white</sub><br />
-  <sub>Recorded from the app with made-up weather</sub>
+  <sub>Live wallpaper &nbsp;·&nbsp; Alerts before rain and snow &nbsp;·&nbsp; Black and white</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/widgets.webp" width="363" alt="A finger taps the button on the large widget and the day in Mumbai moves on hour by hour, then returns to the present. Below it the small widget shows Paris, Tokyo and New York." />
+</p>
+
+<p align="center">
+  <sub>Two home screen widgets</sub><br />
+  <sub>Recorded from the app with made-up weather. The home screen and the pulled down notifications around it are drawn.</sub>
 </p>
 
 ---
