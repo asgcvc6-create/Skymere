@@ -47,7 +47,8 @@ data class SceneLayout(
     fun barX(hour: Double): Double = barStart + (barEnd - barStart) * hour / 24
 
     /** The same picture for a small copy of the screen. */
-    fun shrunk(width: Int, height: Int): SceneLayout = wallpaper(width, height, 1f, Insets()).let { it.copy(bank = floor(it.h * bank / h.toDouble() + .5).toInt()) }
+    fun shrunk(width: Int, height: Int): SceneLayout = wallpaper(width, height, 1f, Insets()).let { val k = it.w / w.toDouble(); fun part(v: Int) = floor(v * k + .5).toInt()
+        it.copy(bank = floor(it.h * bank / h.toDouble() + .5).toInt(), digitsLeft = part(digitsLeft), digitsRight = part(digitsRight), digitsY = part(digitsY), digitScale = digitScale * k) }
 
     companion object {
         const val NO_WORDS = -1000
@@ -64,9 +65,13 @@ data class SceneLayout(
         /** A wide and low widget has its buttons beside the bars instead of under them. */
         fun beside(width: Int, height: Int, density: Float) = height < 250 * density && width >= 330 * density
 
-        /** For a wallpaper: the scene exactly where the app shows it, waterline and shore alike, but without words and bars. The sun keeps clear of a clock at the top. */
-        fun wallpaper(width: Int, height: Int, density: Float, insets: Insets): SceneLayout = of(width, height, density, insets).let { l ->
-            l.copy(nameX = 0, nameY = 0, digitsLeft = 0, digitsRight = l.w, digitsY = 0, digitScale = 0.0, quietX = NO_WORDS, quietY = floor(l.h * .117 + .5).toInt(), lift = 0, strip = 0)
+        /**
+         * For a wallpaper: the scene exactly where the app shows it, waterline and shore alike, but without words and bars. The sun keeps clear of a clock at the top.
+         * With [degrees] there is room for the temperature where the app has it. The picture is the same whether that is to be seen just now or not.
+         */
+        fun wallpaper(width: Int, height: Int, density: Float, insets: Insets, degrees: Boolean = false): SceneLayout = of(width, height, density, insets).let { l ->
+            l.copy(nameX = 0, nameY = 0, digitsLeft = if (degrees) l.digitsLeft else 0, digitsRight = if (degrees) l.digitsRight else l.w, digitsY = if (degrees) l.digitsY else 0, digitScale = if (degrees) l.digitScale else 0.0,
+                quietX = NO_WORDS, quietY = floor(l.h * .117 + .5).toInt(), lift = 0, strip = 0)
         }
 
         /**

@@ -78,7 +78,7 @@ class Frame(private val l: SceneLayout, private val map: ArtMap, seed: Int, look
     fun hush() { for (i in 3 until cells.size step 4) cells[i] = 0 }
 
     fun draw(m: SceneMotion) {
-        val rise = m.rise; lift = floor(l.lift * rise + .5).toInt(); val zenith = zenith(0).let { it + (min(it, zenith(l.lift)) - it) * rise }
+        numbers = m.faded < 1; val rise = m.rise; lift = floor(l.lift * rise + .5).toInt(); val zenith = zenith(0).let { it + (min(it, zenith(l.lift)) - it) * rise }
         val day = m.day; val h = m.hour.coerceIn(0.0, 24.0); val s = day.solar(h); val w = day.levels(h); val p = m.palette(); palette = p
         val t = m.worldTime; val flash = m.flash
         val night = nightAt(s)
@@ -198,8 +198,9 @@ class Frame(private val l: SceneLayout, private val map: ArtMap, seed: Int, look
         for (j in 0 until 3) for (k in 4 + j until 22 - j) if (j < 2 || k % 3 != 0) onWater(bx + k + floor(sin(t * 5.235 + k * .5 + j) * 1.2 + .5).toInt(), by + 6 + j, .5 + j * .3, 2)
     }
 
+    private var numbers = true
     /** Nothing falls over the place name or the temperature. */
-    private fun clear(x: Int) = lift + if (x >= l.digitsLeft - 10) l.digitsBottom + 4 else l.quietY
+    private fun clear(x: Int) = lift + if (numbers && x >= l.digitsLeft - 10) l.digitsBottom + 4 else l.quietY
 
     private fun rain(rain: Double, t: Double) {
         for (k in 0 until (drops.size * rain + .5).toInt()) {

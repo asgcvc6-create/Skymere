@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +83,7 @@ class WallpaperSetup : ComponentActivity() {
         if (savedInstanceState == null) (before?.place ?: model.current)?.let { p -> model.open(model.places.firstOrNull { it.id == p.id } ?: p) }
         setContent {
             // Android's page has the button that sets the wallpaper, so coming from there this one only keeps the choice.
-            WallpaperPage(model, home, before?.place == null, before?.grey ?: model.settings.grey, !fromApp, if (!fromApp) "Done" else if (used) "Save" else "Set wallpaper", ::finish) { w ->
+            WallpaperPage(model, home, before?.place == null, before?.grey ?: model.settings.grey, before?.degrees == true, !fromApp, if (!fromApp) "Done" else if (used) "Save" else "Set wallpaper", ::finish) { w ->
                 Wallpapers.choose(applicationContext, w)
                 if (!fromApp || used) finish() else if (Wallpapers.set(this)) asked = true else Toast.makeText(this, "This phone can't show live wallpapers", Toast.LENGTH_LONG).show()
             }
@@ -94,26 +95,27 @@ class WallpaperSetup : ComponentActivity() {
 
 /** The page in its two shapes: [full] with the picture behind a small card, otherwise a small picture over a list. [home] is the city open in the app, which the wallpaper can follow, and [act] is what the button says. */
 @Composable
-internal fun WallpaperPage(model: WeatherModel, home: Place?, sameBefore: Boolean, greyBefore: Boolean, full: Boolean, act: String, onBack: () -> Unit, onDone: (Wall) -> Unit) {
-    var same by rememberSaveable { mutableStateOf(sameBefore && home != null) }; var grey by rememberSaveable { mutableStateOf(greyBefore) }; var adding by rememberSaveable { mutableStateOf(false) }
+internal fun WallpaperPage(model: WeatherModel, home: Place?, sameBefore: Boolean, greyBefore: Boolean, degreesBefore: Boolean, full: Boolean, act: String, onBack: () -> Unit, onDone: (Wall) -> Unit) {
+    var same by rememberSaveable { mutableStateOf(sameBefore && home != null) }; var grey by rememberSaveable { mutableStateOf(greyBefore) }; var degrees by rememberSaveable { mutableStateOf(degreesBefore) }; var adding by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalGrey provides grey) {
         val place = model.current; val forecast = place?.let(model::forecast); val today = forecast?.today(model.now)
-        val scene = remember(place, forecast, today) { Wallpapers.bare(if (place == null) Sample.greeting else sceneOf(place, forecast, model.now, today)) }
+        val hot = model.units.fahrenheit; val scene = remember(place, forecast, today, hot) { if (place == null) Wallpapers.bare(Sample.greeting) else sceneOf(place, forecast, model.now, today, hot) }
         val context = LocalContext.current; val hour = hourNow(model)
-        val motion = remember { SceneMotion(scene, hour).apply { calm = true; still = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f } }; SideEffect { motion.grey = grey }
+        val motion = remember { SceneMotion(scene, hour).apply { calm = true; hush = 1f; numbers(degrees, atOnce = true); still = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f } }; SideEffect { motion.grey = grey; motion.numbers(degrees) }
         val stood = remember { arrayOf(place?.id) }
         LaunchedEffect(scene, hour) { motion.update(scene); if (stood[0] != place?.id) motion.leapTo(hour) else motion.glideTo(hour); stood[0] = place?.id }
         // The page takes its colours from the scene of the city shown.
         val k by animateFloatAsState(if (grey) 1f else 0f, tween(320), label = "grey"); val now = remember(scene, hour) { val p = scene.day.palette(hour); Inks4(p) to Inks4(p.grey()) }; val inks = now.first.to(now.second, k)
-        val go = { if (place == null) adding = true else onDone(Wall(if (same) null else place, grey)) }; val words = if (place == null) "Choose a city" else act
+        val go = { if (place == null) adding = true else onDone(Wall(if (same) null else place, grey, degrees)) }; val words = if (place == null) "Choose a city" else act
         /** A city of its own, or that of the app without one. */
         fun pick(p: Place?) { same = p == null; (p ?: home)?.let { if (model.current?.id != it.id) model.open(it) }; adding = false }
         val first = home?.let { same }
 
         Box(Modifier.fillMaxSize().background(inks.dark)) { CompositionLocalProvider(LocalCovered provides adding) {
-            if (full) Full(model, motion, inks, first, grey, { grey = it }, words, go, { adding = true }, ::pick)
+            val flips: @Composable (Dp, @Composable () -> Unit) -> Unit = { side, between -> Flip(GREY, "Only the wallpaper, not the app", grey, inks, side) { grey = it }; between(); Flip("Temperature", "On the home screen only", degrees, inks, side) { degrees = it } }
+            if (full) Full(model, motion, inks, first, flips, words, go, { adding = true }, ::pick)
             else { // the button stays in reach however long the list is
-                Page("Skymere wallpaper", inks, rememberScrollState(), onBack) { Listed(model, motion, inks, first, grey, { grey = it }, { adding = true }, ::pick); Spacer(Modifier.height(64.dp)) }
+                Page("Skymere wallpaper", inks, rememberScrollState(), onBack) { Listed(model, motion, inks, first, flips, { adding = true }, ::pick); Spacer(Modifier.height(64.dp)) }
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(inks.dark).pointerInput(Unit) { detectTapGestures {} }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) { Fill(words, inks, Modifier.widthIn(max = 640.dp).fillMaxWidth(), go) }
             }
             }; if (adding) { BackHandler { adding = false }; WhichCity(model, "Which city should the wallpaper show?", seek = true, grey = grey) { pick(it) } }
@@ -122,10 +124,10 @@ internal fun WallpaperPage(model: WeatherModel, home: Place?, sameBefore: Boolea
 }
 
 @Composable
-private fun BoxScope.Full(model: WeatherModel, motion: SceneMotion, inks: Inks4, same: Boolean?, grey: Boolean, onGrey: (Boolean) -> Unit, act: String, onAct: () -> Unit, onAdd: () -> Unit, onPick: (Place?) -> Unit) {
+private fun BoxScope.Full(model: WeatherModel, motion: SceneMotion, inks: Inks4, same: Boolean?, flips: @Composable (Dp, @Composable () -> Unit) -> Unit, act: String, onAct: () -> Unit, onAdd: () -> Unit, onPick: (Place?) -> Unit) {
     val density = LocalDensity.current
     if (LocalInspectionMode.current) Picture(motion, Modifier.fillMaxSize()) else BoxWithConstraints(Modifier.fillMaxSize()) {
-        val context = LocalContext.current; val view = remember { SceneView(context, motion) }; val bars = bars(); val l = remember(constraints, bars) { SceneLayout.wallpaper(constraints.maxWidth, constraints.maxHeight, density.density, bars) }; SideEffect { view.sceneLayout = l }
+        val context = LocalContext.current; val view = remember { SceneView(context, motion) }; val bars = bars(); val l = remember(constraints, bars) { SceneLayout.wallpaper(constraints.maxWidth, constraints.maxHeight, density.density, bars, degrees = true) }; SideEffect { view.sceneLayout = l }
         val owner = LocalLifecycleOwner.current; LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { view.setActive(true); try { kotlinx.coroutines.awaitCancellation() } finally { view.setActive(false) } } }
         DisposableEffect(Unit) { onDispose { view.close() } }; AndroidView({ view }, Modifier.fillMaxSize())
     }
@@ -137,7 +139,7 @@ private fun BoxScope.Full(model: WeatherModel, motion: SceneMotion, inks: Inks4,
             Pill("Add a city", false, inks, Modifier.clickable(role = Role.Button, onClick = onAdd), Sign.PLUS)
             for (p in model.places) { val on = same != true && p.id == model.current?.id; Pill(p.name, on, inks, Modifier.selectable(on, role = Role.RadioButton) { onPick(p) }) }
         }
-        Spacer(Modifier.height(4.dp)); Flip(GREY, "Only the wallpaper, not the app", grey, inks, 18.dp, onFlip = onGrey); Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp)); flips(18.dp) {}; Spacer(Modifier.height(8.dp))
         Fill(act, inks, Modifier.padding(horizontal = 18.dp).fillMaxWidth(), onAct)
     }
 }
@@ -147,7 +149,7 @@ private fun Pill(text: String, on: Boolean, inks: Inks4, act: Modifier, sign: Si
     if (sign != null) Line(sign, inks.light, Modifier.padding(end = 8.dp), width = 16.dp); Say(text, 15.sp, if (on) inks.dark else inks.light, strong = true, lines = 1) }
 
 @Composable
-private fun ColumnScope.Listed(model: WeatherModel, motion: SceneMotion, inks: Inks4, same: Boolean?, grey: Boolean, onGrey: (Boolean) -> Unit, onAdd: () -> Unit, onPick: (Place?) -> Unit) {
+private fun ColumnScope.Listed(model: WeatherModel, motion: SceneMotion, inks: Inks4, same: Boolean?, flips: @Composable (Dp, @Composable () -> Unit) -> Unit, onAdd: () -> Unit, onPick: (Place?) -> Unit) {
     val screen = screen(LocalContext.current); val shape = screen.width() / screen.height().toFloat(); val high = if (shape > 1) 170.dp else 372.dp
     Picture(motion, Modifier.padding(top = 4.dp, bottom = 18.dp).align(Alignment.CenterHorizontally).size(high * shape.coerceIn(.4f, 2.4f), high).border(1.dp, inks.light.copy(alpha = .22f), RoundedCornerShape(20.dp)).padding(1.dp).clip(RoundedCornerShape(19.dp)))
     Card(inks) {
@@ -156,7 +158,7 @@ private fun ColumnScope.Listed(model: WeatherModel, motion: SceneMotion, inks: I
             for (p in model.places) { Choice(same != true && p.id == model.current?.id, inks, { onPick(p) }) { Say(p.name, 17.sp, inks.light, lines = 1) }; Divide(inks) } }
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onAdd).heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.PLUS, inks.light, Modifier.padding(end = 12.dp), width = 18.dp); Say("Add a city", 17.sp, inks.light) }
     }
-    Spacer(Modifier.height(12.dp)); Card(inks) { Flip(GREY, "Only the wallpaper, not the app", grey, inks, onFlip = onGrey) }
+    Spacer(Modifier.height(12.dp)); Card(inks) { flips(16.dp) { Divide(inks) } }
 }
 
 private const val SAME = "Same as the app"
@@ -177,7 +179,7 @@ private fun Picture(motion: SceneMotion, modifier: Modifier) = BoxWithConstraint
     val context = LocalContext.current; val given = LocalPainter.current; val inspected = LocalInspectionMode.current; val painter = remember { given ?: if (inspected) null else GlPainter(context.applicationContext) }
     DisposableEffect(Unit) { onDispose { painter?.close() } }
     val bars = bars(); val real = LocalDensity.current.density // what the wallpaper will look like on this screen, in small
-    val l = remember(constraints, bars) { val screen = screen(context); SceneLayout.wallpaper(screen.width(), screen.height(), real, bars).shrunk(constraints.maxWidth, constraints.maxHeight) }; var print by remember { mutableStateOf<Print?>(null) }; val owner = LocalLifecycleOwner.current; val covered = LocalCovered.current
+    val l = remember(constraints, bars) { val screen = screen(context); SceneLayout.wallpaper(screen.width(), screen.height(), real, bars, degrees = true).shrunk(constraints.maxWidth, constraints.maxHeight) }; var print by remember { mutableStateOf<Print?>(null) }; val owner = LocalLifecycleOwner.current; val covered = LocalCovered.current
     if (painter != null && !covered) LaunchedEffect(l, owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
         val spare = arrayOfNulls<Bitmap>(3); var turn = 0; var last = withFrameNanos { it }; var due = 0L
         while (true) { val now = withFrameNanos { it }; if (now < due) continue; due = now + 40_000_000; turn = (turn + 1) % spare.size; painter.paint(l, motion, ((now - last) / 1e9).coerceIn(0.0, .25), spare[turn])?.let { spare[turn] = it.bitmap; print = it }; last = now }

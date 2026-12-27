@@ -3,10 +3,13 @@ package com.biplov.skymere.wallpaper
 import android.app.WallpaperColors
 import android.app.WallpaperInfo
 import android.app.WallpaperManager
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Build
 import android.os.Handler
@@ -21,6 +24,7 @@ import com.biplov.skymere.data.Forecast
 import com.biplov.skymere.data.Place
 import com.biplov.skymere.data.Store
 import com.biplov.skymere.data.Wall
+import com.biplov.skymere.data.phoneUnits
 import com.biplov.skymere.data.sceneOf
 import com.biplov.skymere.gl.SceneDrawer
 import com.biplov.skymere.scene.*
@@ -38,11 +42,25 @@ class SkyWallpaper : WallpaperService() {
     /** One place where the wallpaper is shown: the home screen, the lock screen, or a preview before it is set. */
     internal inner class Scene : Engine() {
         private val main = Handler(Looper.getMainLooper()); private var look = Wallpapers.look(this@SkyWallpaper)
-        val motion = SceneMotion(look.scene, look.hour()).apply { calm = true; grey = look.grey; still = resting() }
+        val motion = SceneMotion(look.scene, look.hour()).apply { calm = true; grey = look.grey; still = resting(); hush = 1f; numbers(false, atOnce = true) }
         private val drawer = SceneDrawer(this@SkyWallpaper, motion, easy = true)
-        private val minute = object : Runnable { override fun run() { reload(); main.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000) } }
+        private val minute = object : Runnable { override fun run() { ask(); numbers(); reload(); main.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000) } }
 
-        override fun onCreate(h: SurfaceHolder) { super.onCreate(h); setOffsetNotificationsEnabled(false); Wallpapers.shown += this; if (!isPreview) Wallpapers.begin(this@SkyWallpaper) }
+        /** The temperature leaves as the screen goes dark, so that it is gone before the lock screen comes, and it comes back once the phone has been unlocked. */
+        private val lock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { locked = i.action != Intent.ACTION_USER_PRESENT; numbers(); if (locked) drawer.redraw(100) } }
+        private var locked = true
+        private fun ask() { locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked }
+        private var listens = false
+        private fun listen(on: Boolean) {
+            if (on == listens) return; listens = on
+            if (on) registerReceiver(lock, IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF) }, Context.RECEIVER_NOT_EXPORTED) else unregisterReceiver(lock)
+        }
+        /** Shows the temperature on the home screen, or in a preview of it, and never in a wallpaper that is only for the lock screen. */
+        private fun numbers() { motion.numbers(look.degrees && (preview || !locked && !lockOnly), atOnce = locked); drawer.wake() }
+        private var preview = false; private var lockOnly = false
+        override fun onWallpaperFlagsChanged(which: Int) { lockOnly = which == WallpaperManager.FLAG_LOCK; numbers() }
+
+        override fun onCreate(h: SurfaceHolder) { super.onCreate(h); setOffsetNotificationsEnabled(false); Wallpapers.shown += this; preview = isPreview; if (Build.VERSION.SDK_INT >= 34) lockOnly = wallpaperFlags == WallpaperManager.FLAG_LOCK; listen(look.degrees); if (!preview) Wallpapers.begin(this@SkyWallpaper) }
         override fun onSurfaceChanged(h: SurfaceHolder, format: Int, w: Int, hh: Int) {
             super.onSurfaceChanged(h, format, w, hh); size = w to hh; arrange(); drawer.surfaceChanged(h.surface, w, hh)
         }
@@ -51,12 +69,12 @@ class SkyWallpaper : WallpaperService() {
         override fun onApplyWindowInsets(i: WindowInsets) { super.onApplyWindowInsets(i); val new = Wallpapers.bars(i); if (new != told) { told = new; if (size.first > 0) { arrange(); drawer.wake() } } }
         private fun arrange() {
             val known = try { displayContext?.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.windowInsets?.let(Wallpapers::bars) } catch (e: RuntimeException) { null }
-            drawer.sceneLayout = SceneLayout.wallpaper(size.first, size.second, resources.displayMetrics.density, known?.takeIf { it.bottom > 0 } ?: told ?: Insets())
+            drawer.sceneLayout = SceneLayout.wallpaper(size.first, size.second, resources.displayMetrics.density, known?.takeIf { it.bottom > 0 } ?: told ?: Insets(), look.degrees)
         }
         override fun onSurfaceRedrawNeeded(h: SurfaceHolder) { super.onSurfaceRedrawNeeded(h); drawer.redraw(700) }
         override fun onSurfaceDestroyed(h: SurfaceHolder) { drawer.surfaceDestroyed(); super.onSurfaceDestroyed(h) }
-        override fun onVisibilityChanged(on: Boolean) { main.removeCallbacks(minute); if (on) { motion.leapTo(look.hour()); reload(leap = true); main.postDelayed(minute, 60_000 - System.currentTimeMillis() % 60_000) }; drawer.setActive(on) }
-        override fun onDestroy() { Wallpapers.shown -= this; main.removeCallbacks(minute); drawer.close(); super.onDestroy() }
+        override fun onVisibilityChanged(on: Boolean) { main.removeCallbacks(minute); if (on) { ask(); numbers(); motion.leapTo(look.hour()); reload(leap = true); main.postDelayed(minute, 60_000 - System.currentTimeMillis() % 60_000) }; drawer.setActive(on) }
+        override fun onDestroy() { Wallpapers.shown -= this; listen(false); main.removeCallbacks(minute); drawer.close(); super.onDestroy() }
 
         /** Brings it up to date. It goes at once to the present hour when nobody was looking, and glides there otherwise. */
         fun reload(leap: Boolean = false) { Widgets.scope.launch { Widgets.freshWallpaper(this@SkyWallpaper); val next = Wallpapers.look(this@SkyWallpaper); main.post { if (this@Scene in Wallpapers.shown) take(next, leap) } } }
@@ -64,6 +82,7 @@ class SkyWallpaper : WallpaperService() {
             val was = look; val still = resting(); val hour = next.hour(); if (was.key == next.key && motion.target == hour && motion.still == still) return
             look = next; motion.still = still; motion.grey = next.grey
             if (was.key != next.key) motion.update(next.scene)
+            if (was.degrees != next.degrees) { listen(next.degrees); if (size.first > 0) arrange(); numbers() }
             if (leap || was.city != next.city || abs(hour - motion.target) > 3) motion.leapTo(hour) else motion.glideTo(hour)
             drawer.wake(); if (was.grey != next.grey) notifyColorsChanged()
         }
@@ -79,7 +98,7 @@ class SkyWallpaper : WallpaperService() {
 /** What the live wallpaper shows and whether it is in use. It has the city of the app or one of its own, and black and white is always its own. */
 internal object Wallpapers {
     /** The scene to draw. [key] is the same as long as nothing but the hour has changed. */
-    class Look(val scene: ScenePlace, val grey: Boolean, val city: Long?, val key: List<Any?>, private val forecast: Forecast?) {
+    class Look(val scene: ScenePlace, val grey: Boolean, val degrees: Boolean, val city: Long?, val key: List<Any?>, private val forecast: Forecast?) {
         /** The hour it is in that city, or on the phone when that is not known. */
         fun hour() = (forecast?.local(Widgets.clock())?.hour ?: LocalTime.now().hour).toDouble()
     }
@@ -93,9 +112,9 @@ internal object Wallpapers {
     /** The city chosen for the wallpaper, or else the one that is open in the app. */
     fun city(s: Store): Place? = s.wallpaper()?.place ?: s.here()
     fun look(c: Context): Look {
-        val s = store(c); val wall = s.wallpaper(); val p = city(s); val grey = wall?.grey ?: s.settings().grey; val now = Widgets.clock()
+        val s = store(c); val wall = s.wallpaper(); val p = city(s); val grey = wall?.grey ?: s.settings().grey; val degrees = wall?.degrees == true; val hot = s.settings().units(phoneUnits(c)).fahrenheit; val now = Widgets.clock()
         val f = p?.let { s.forecast(it.id) }; val today = f?.today(now)
-        return Look(bare(if (p == null) Sample.greeting else sceneOf(p, f, now, today)), grey, p?.id, listOf(p, f?.fetchedAt, today, grey), f)
+        return Look(if (p == null) bare(Sample.greeting) else sceneOf(p, f, now, today, hot).let { if (degrees) it else bare(it) }, grey, degrees, p?.id, listOf(p, f?.fetchedAt, today, grey, degrees, hot), f)
     }
     /** The room that the status bar, the navigation bar and a cutout take, whether they are shown or not. */
     fun bars(i: WindowInsets): Insets = i.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()).let { Insets(it.left, it.top, it.right, it.bottom) }

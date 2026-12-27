@@ -78,6 +78,34 @@ class WallpaperTest : ScreenTest() {
         android.provider.Settings.Global.putFloat(c.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f); s.reload(); until("stands still without animations") { s.motion.still }
         val inks = s.onComputeColors(); assertEquals("grey menus too", inks.primaryColor.red(), inks.primaryColor.blue(), .01f); service.onDestroy()
     }
+    /** The temperature is only for the home screen: it leaves when the screen goes dark, stays away while the phone is locked and comes back once it is open. */
+    @Test fun theTemperatureStaysOffTheLockScreen() {
+        val keys = shadowOf(c.getSystemService(android.app.KeyguardManager::class.java)); fun tell(what: String) { c.sendBroadcast(android.content.Intent(what)); shadowOf(android.os.Looper.getMainLooper()).idle() }
+        store.save(Settings(fahrenheit = true)); store.save(Wall(mumbai, false)); store.save(mumbai.id, read("mumbai"), now); val service = Robolectric.buildService(SkyWallpaper::class.java).create().get(); val s = service.onCreateEngine() as SkyWallpaper.Scene
+        fun gone(): Double { s.motion.step(.0); return s.motion.faded }; val m = s.motion; Wallpapers.shown += s; s.onVisibilityChanged(true); assertEquals("off at first", 1.0, gone(), 0.0); Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("chosen") { m.place.known }; assertEquals("in the unit chosen in the app", sceneOf(mumbai, store.forecast(mumbai.id), now, fahrenheit = true).day.hours[12].temp, m.place.day.hours[12].temp)
+        keys.setKeyguardLocked(true); s.onVisibilityChanged(true); assertEquals("locked", 1.0, gone(), 0.0); repeat(20) { m.step(.05) }; assertEquals(1.0, m.faded, 0.0)
+        keys.setKeyguardLocked(false); tell(android.content.Intent.ACTION_USER_PRESENT); assertTrue(m.busy); m.step(.06); assertTrue("dissolves in", m.faded in .5..<1.0); repeat(6) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0)
+        s.onVisibilityChanged(false); s.onVisibilityChanged(true); assertEquals("back from an app it is simply there", 0.0, gone(), 0.0)
+        tell(android.content.Intent.ACTION_SCREEN_OFF); assertEquals("gone at once", 1.0, gone(), 0.0); s.onVisibilityChanged(false); keys.setKeyguardLocked(true); s.onVisibilityChanged(true); assertEquals(1.0, gone(), 0.0)
+        // Switched off again, it is gone from the home screen too and Android is no longer asked to tell.
+        keys.setKeyguardLocked(false); s.onVisibilityChanged(true); Wallpapers.choose(c, Wall(mumbai, false)); until("without it") { !s.motion.place.known }; repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); tell(android.content.Intent.ACTION_USER_PRESENT); assertEquals(1.0, gone(), 0.0)
+        // A wallpaper that is only for the lock screen never has it.
+        Wallpapers.choose(c, Wall(mumbai, false, degrees = true)); until("on again") { m.place.known }; repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK); repeat(9) { m.step(.06) }; assertEquals(1.0, m.faded, 0.0); s.onWallpaperFlagsChanged(WallpaperManager.FLAG_LOCK or WallpaperManager.FLAG_SYSTEM); repeat(9) { m.step(.06) }; assertEquals(0.0, m.faded, 0.0); s.onDestroy(); service.onDestroy()
+    }
+    /** Only the numbers come and go. Everything else is the same picture as without them. */
+    @Test fun nothingMovesWhenTheTemperatureComes() {
+        val p = sceneOf(mumbai, Forecast(read("mumbai"), now), now); for ((w, h) in listOf(1080 to 2400, 1080 to 1920, 2400 to 1080, 1600 to 2560, 2560 to 1600)) {
+            val with = SceneLayout.wallpaper(w, h, 2.625f, BARS, degrees = true); val app = SceneLayout.of(w, h, 2.625f, BARS); assertEquals(app.digitsRight, with.digitsRight); assertEquals(app.digitsY, with.digitsY); assertEquals(app.digitScale, with.digitScale, 0.0); val map = com.biplov.skymere.art.drawLand(with, p.seed, p.look)
+            assertArrayEquals("the same land", map.rgba, com.biplov.skymere.art.drawLand(SceneLayout.wallpaper(w, h, 2.625f, BARS), p.seed, p.look).rgba)
+            for (hour in listOf(7.0, 12.0, 17.0, 21.0)) { fun cells(on: Boolean): Pair<ByteArray, FloatArray> { val m = SceneMotion(p, hour).apply { calm = true; hush = 1f; numbers(on, atOnce = true); step(.0) }; return Frame(with, map, p.seed, p.look).let { it.draw(m); it.cells.copyOf() to it.values.copyOf() } }
+                val (a, va) = cells(true); val (b, vb) = cells(false); assertArrayEquals("sun, moon and clouds", va, vb, 0f); val moved = (a.indices step 4).filter { a[it + 3] != b[it + 3] }.map { it / 4 }; assertTrue(moved.size > 200)
+                for (i in moved) { val x = i % with.w; val y = i / with.w; assertTrue("$x $y", x >= with.digitsLeft && x <= with.digitsRight + 2 && y >= with.digitsY - 2 && y <= with.digitsBottom + 2) } } }
+    }
+    @Test fun bothPagesAskAboutTheTemperature() {
+        for (full in listOf(true, false)) { val a = page(model(3), full); ui.onNodeWithText("Temperature").assertIsOff(); ui.onNodeWithText("On the home screen only", useUnmergedTree = true).assertExists(); tap(ui.onNodeWithText("Temperature")); repeat(3) { again() }; ui.onNodeWithText("Temperature").assertIsOn(); save(if (full) "wallpage-full-degrees" else "wallpage-list-degrees", a)
+            button("Set wallpaper").performClick(); assertEquals(Wall(null, false, true), done); close(); shown = null
+            page(model(3), full, degrees = true); ui.onNodeWithText("Temperature").assertIsOn(); button("Set wallpaper").performClick(); assertTrue(done!!.degrees); close(); shown = null }
+    }
     @Test fun androidIsAskedToSetIt() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get(); assertTrue(Wallpapers.set(a)); val i = shadowOf(a).nextStartedActivity; assertEquals(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, i.action)
         assertEquals(ComponentName(c, SkyWallpaper::class.java), i.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName::class.java)); shadowOf(c).checkActivities(true); assertFalse("a phone without live wallpapers", Wallpapers.set(a))
@@ -106,9 +134,9 @@ class WallpaperTest : ScreenTest() {
     private var done: Wall? = null; private var left = false; private var book = BookPainter()
     /** Lets the picture on the page catch up with what was chosen. */
     private fun again() { book.most = 2; book.more.also { book.more = CompletableDeferred() }.complete(Unit); repeat(3) { ui.mainClock.advanceTimeBy(200); settle() } }
-    private fun page(m: WeatherModel, full: Boolean, window: String = PHONE, act: String = "Set wallpaper", grey: Boolean = false, same: Boolean = true, home: Place? = m.current): ComponentActivity {
+    private fun page(m: WeatherModel, full: Boolean, window: String = PHONE, act: String = "Set wallpaper", grey: Boolean = false, same: Boolean = true, home: Place? = m.current, degrees: Boolean = false): ComponentActivity {
         RuntimeEnvironment.setQualifiers(window); val s = Robolectric.buildActivity(ComponentActivity::class.java).setup(); shown = s; done = null; left = false; book = BookPainter(true).apply { most = 1; more = CompletableDeferred() }
-        s.get().setContent { CompositionLocalProvider(LocalInspectionMode provides true, LocalPainter provides book) { WallpaperPage(m, home, same, grey, full, act, { left = true }) { done = it } } }; ui.waitForIdle(); settle(); return s.get()
+        s.get().setContent { CompositionLocalProvider(LocalInspectionMode provides true, LocalPainter provides book) { WallpaperPage(m, home, same, grey, degrees, full, act, { left = true }) { done = it } } }; ui.waitForIdle(); settle(); return s.get()
     }
     private fun tap(n: SemanticsNodeInteraction) { n.performScrollTo(); n.performClick(); settle() }
     private fun button(t: String) = ui.onNode(hasText(t) and hasClickAction())

@@ -15,6 +15,15 @@ class SceneMotion(place: ScenePlace, startHour: Double) {
     @Volatile var veil = 0f
     /** How far the week has slid up over the scene, 0 to 1. */
     @Volatile var rise = 0f
+    /** How far the bars have made way for something that lies over them, 0 to 1. */
+    @Volatile var hush = 0f
+    /** Whether the temperature is to be seen. When that changes it dissolves, or appears the same way. */
+    @Volatile private var numbers = true
+    /** How much of the temperature has dissolved, 0 to 1. */
+    @Volatile var faded = 0.0; private set
+    @Volatile private var fadeNow = false
+    /** Shows the temperature or takes it away, [atOnce] when nobody is to see how. */
+    fun numbers(on: Boolean, atOnce: Boolean = false) { numbers = on; if (atOnce) fadeNow = true }
     private enum class Mode { REST, DRAG, FLING }
     @Volatile var place: ScenePlace = place; private set
     @Volatile var target = startHour.coerceIn(0.0, place.day.last.toDouble()); private set
@@ -78,12 +87,13 @@ class SceneMotion(place: ScenePlace, startHour: Double) {
     val rainTime get() = if (still) 0.0 else floor(clock * 24 + .001) / 24
 
     /** True while the picture needs every frame the display can show. */
-    val busy get() = mode != Mode.REST || press > 0 || temperature != shownTemp() || sinceStrike < 1.2
+    val busy get() = faded != (if (numbers) 0.0 else 1.0) || mode != Mode.REST || press > 0 || temperature != shownTemp() || sinceStrike < 1.2
     private fun shownTemp() = floor(day.temp(hour.coerceIn(0.0, day.last.toDouble())) + .5)
 
     fun step(seconds: Double) {
         val dt = seconds.coerceIn(0.0, .06); clock += dt; owed += dt
         if (still) { owed = 0.0; hour = target.coerceIn(0.0, day.last.toDouble()); speed = 0.0; if (!dragging) mode = Mode.REST; press = 0.0; temperature = shownTemp(); rolling = 0.0 }
+        val gone = if (numbers) 0.0 else 1.0; if (still || fadeNow) { fadeNow = false; faded = gone } else if (faded != gone) faded = if (gone > faded) min(1.0, faded + dt / FADE) else maxOf(0.0, faded - dt / FADE)
         if (leap) { leap = false; hour = target.coerceIn(0.0, day.last.toDouble()); speed = 0.0; mode = Mode.REST; jump = true }
         if (jump) { jump = false; temperature = shownTemp(); rolling = 0.0 }
         if (thrown != 0.0) { speed = thrown; thrown = 0.0 }
@@ -112,5 +122,5 @@ class SceneMotion(place: ScenePlace, startHour: Double) {
         else if (clock - calmSince > .38 && sinceStrike > 4.6) struckAt = clock
     }
 
-    private companion object { const val DT = 1 / 240.0 }
+    private companion object { const val DT = 1 / 240.0; /** Seconds the temperature takes to dissolve. */ const val FADE = .3 }
 }

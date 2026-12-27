@@ -50,8 +50,8 @@ class Store(private val dir: File) {
     fun widgets(change: (Map<Int, Place>) -> Map<Int, Place>) = synchronized(LOCK) { write(chosen, JSONObject().also { o -> for ((id, p) in change(widgets())) o.put("$id", p.toJson()) }.toString()) }
 
     /** Null until somebody has chosen one. */
-    fun wallpaper(): Wall? = try { JSONObject(wall.readText()).let { Wall(if (it.has("place")) Place.fromJson(it.getJSONObject("place")) else null, it.optBoolean("grey")) } } catch (e: IOException) { null } catch (e: JSONException) { null }
-    fun save(w: Wall) = write(wall, JSONObject().put("place", w.place?.toJson()).put("grey", w.grey).toString())
+    fun wallpaper(): Wall? = try { JSONObject(wall.readText()).let { Wall(if (it.has("place")) Place.fromJson(it.getJSONObject("place")) else null, it.optBoolean("grey"), it.optBoolean("degrees")) } } catch (e: IOException) { null } catch (e: JSONException) { null }
+    fun save(w: Wall) = write(wall, JSONObject().put("place", w.place?.toJson()).put("grey", w.grey).put("degrees", w.degrees).toString())
     /** The cities that widgets and the wallpaper show, whether they are in the list or not. */
     private fun elsewhere() = (widgets().values + listOfNotNull(wallpaper()?.place)).map { it.id }.toSet()
 
@@ -69,8 +69,8 @@ class Store(private val dir: File) {
 /** The last alert: for which city, when it came and when that rain or snow ends. Until [away] the notification with the weather stays hidden, since somebody has swiped it away. */
 data class Told(val city: Long = 0, val at: Long = 0, val until: Long = 0, val away: Long = 0)
 
-/** What the live wallpaper shows. Without a [place] it has the city that is open in the app. Black and white is its own, whatever the app shows. */
-data class Wall(val place: Place?, val grey: Boolean)
+/** What the live wallpaper shows. Without a [place] it has the city that is open in the app. Black and white is its own, whatever the app shows. With [degrees] it has the temperature too, but never on the lock screen. */
+data class Wall(val place: Place?, val grey: Boolean, val degrees: Boolean = false)
 
 /** When a place may be asked about again: half an hour after an answer, and after a failure in 1, 2, 4 and up to 30 minutes. */
 class Pacing {
