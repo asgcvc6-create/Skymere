@@ -82,10 +82,10 @@ private sealed interface Found { data object Idle : Found; data object Looking :
 /**
  * The small city menu that drops from the city's name: saved cities at first, matches while typing. [unfold] runs from 0 to 1.
  * Holding a city starts [editing], where each city is a box with a cross on its corner. Only Done or closing ends that. Without [onEdit] the list can only be chosen from.
- * [seek] puts the cursor into the search.
+ * [seek] puts the cursor into the search. With [onScene] there is a line for changing the scene of the city that is open.
  */
 @Composable
-fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Float, editing: Boolean, onEdit: ((Boolean) -> Unit)?, seek: Boolean = false, onNear: () -> Unit, onOpen: (Place) -> Unit) {
+fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Float, editing: Boolean, onEdit: ((Boolean) -> Unit)?, seek: Boolean = false, onScene: (() -> Unit)? = null, onNear: () -> Unit, onOpen: (Place) -> Unit) {
     val focus = LocalFocusManager.current; val view = LocalView.current; val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { model.forgetRemoved() } }
     LaunchedEffect(open) { if (open) model.refreshAll() }
@@ -169,6 +169,10 @@ fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Floa
                 }
                 if (model.places.isNotEmpty() || found != Found.Idle) Rule(inks)
                 Near(model, inks, body) { focus.clearFocus(); onEdit?.invoke(false); onNear() }
+                if (onScene != null && model.current != null && !editing && typed.isEmpty()) {
+                    Rule(inks)
+                    Row(Modifier.fillMaxWidth().clip(ROW).clickable(role = Role.Button) { focus.clearFocus(); onScene() }.heightIn(min = 50.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.PICTURE, inks.light, Modifier.padding(end = 13.dp)); BasicText("Change scene", style = body) }
+                }
             }
             // A faint edge that travels with the opening.
             Box(Modifier.matchParentSize().drawBehind {

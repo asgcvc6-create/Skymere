@@ -111,7 +111,7 @@ internal object Widgets {
 
     fun city(c: Context, id: Int): Place? = store(c).widgets()[id]
     /** Gives a widget its city, draws it with what is known and asks for the rest. */
-    fun choose(c: Context, id: Int, p: Place) { store(c).widgets { it + (id to p) }; hours -= id; scope.launch { keepFresh(c); if (fresh(store(c), p)) { draw(c, listOf(id), quick = true); draw(c, listOf(id)) } else refresh(c, id) } }
+    fun choose(c: Context, id: Int, chosen: Place) { val p = store(c).known(chosen); store(c).widgets { it + (id to p) }; hours -= id; scope.launch { keepFresh(c); if (fresh(store(c), p)) { draw(c, listOf(id), quick = true); draw(c, listOf(id)) } else refresh(c, id) } }
     /** Asks for the wallpaper's weather when it is an hour old, but not again and again when that does not work. */
     fun freshWallpaper(c: Context) {
         val s = store(c); val p = Wallpapers.city(s) ?: return; val own = s.wallpaper()?.place != null; if (fresh(s, p) && (p.city != null || p.facts != null || !own) || clock() - askedAt in 0 until PAUSE_MS && askedFor == p.id || jobs(c).getPendingJob(WALLPAPER) != null) return
@@ -164,7 +164,7 @@ internal object Widgets {
         for (p in wanted.distinctBy { it.id }) {
             if (asked > 0 || !fresh(s, p)) try { val text = forecast(p); try { Forecast(text, 0) } catch (e: Exception) { throw ServiceException(Trouble.FAULT, e) }; s.save(p.id, text, clock()) } catch (e: ServiceException) { Log.w("Skymere", "No weather for a widget", e); troubles[p.id] = e.trouble; continue }
             val own = s.wallpaper()?.place?.id == p.id || cities.values.any { it.id == p.id } // the app asks for those of its own cities
-            if (own && p.city == null && p.facts == null) try { val facts = service.facts(p, Instant.ofEpochMilli(clock()).atZone(ZoneOffset.UTC).year - 1); s.widgets { all -> all.mapValues { (_, q) -> if (q.id == p.id) q.copy(facts = facts) else q } }; s.wallpaper()?.let { if (it.place?.id == p.id) s.save(it.copy(place = it.place.copy(facts = facts))) } } catch (_: ServiceException) {}
+            if (own && p.city == null && p.facts == null) try { val facts = service.facts(p, Instant.ofEpochMilli(clock()).atZone(ZoneOffset.UTC).year - 1); s.widgets { all -> all.mapValues { (_, q) -> if (q.id == p.id) q.copy(facts = facts) else q } }; s.wallpaper { if (it.place?.id == p.id) it.copy(place = it.place.copy(facts = facts)) else it } } catch (_: ServiceException) {}
         }
         waiting -= asked; asking -= asked; Wallpapers.changed(); WeatherNotice.tell(c); if (asked >= 0) draw(c, if (asked == 0) all(c) else all(c).filter { it == asked || cities[it]?.id == cities[asked]?.id }, trouble = if (asked == 0) null else troubles[cities[asked]?.id])
     }

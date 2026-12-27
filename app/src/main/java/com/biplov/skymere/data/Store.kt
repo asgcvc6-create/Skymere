@@ -22,6 +22,15 @@ class Store(private val dir: File) {
 
     fun save(places: List<Place>, current: Long?) = write(list, JSONObject().put("places", JSONArray(places.map { it.toJson() })).put("current", current ?: JSONObject.NULL).toString())
 
+    /** [p] as it is kept already, in the list, in a widget or in the wallpaper: with its scene and what is known about it. */
+    fun known(p: Place): Place = places().places.firstOrNull { it.id == p.id } ?: widgets().values.firstOrNull { it.id == p.id } ?: wallpaper()?.place?.takeIf { it.id == p.id } ?: p
+    /** Another scene was chosen for [p]. Widgets and the wallpaper show the same one. */
+    fun follow(p: Place) {
+        fun Place.alike() = if (id == p.id) copy(scene = p.scene, early = p.early) else this
+        if (widgets().values.any { it != it.alike() }) widgets { all -> all.mapValues { it.value.alike() } }
+        wallpaper { it.copy(place = it.place?.alike()) }
+    }
+
     /** The city that is open in the app, for whatever follows it. */
     fun here(): Place? = places().let { all -> all.places.firstOrNull { it.id == all.current } ?: all.places.firstOrNull() }
 
@@ -51,6 +60,8 @@ class Store(private val dir: File) {
 
     /** Null until somebody has chosen one. */
     fun wallpaper(): Wall? = try { JSONObject(wall.readText()).let { Wall(if (it.has("place")) Place.fromJson(it.getJSONObject("place")) else null, it.optBoolean("grey"), it.optBoolean("degrees")) } } catch (e: IOException) { null } catch (e: JSONException) { null }
+    /** Changes what the wallpaper shows, if anything has been chosen for it. */
+    fun wallpaper(change: (Wall) -> Wall) = synchronized(LOCK) { wallpaper()?.let { w -> val new = change(w); if (new != w) save(new) } ?: Unit }
     fun save(w: Wall) = write(wall, JSONObject().put("place", w.place?.toJson()).put("grey", w.grey).put("degrees", w.degrees).toString())
     /** The cities that widgets and the wallpaper show, whether they are in the list or not. */
     private fun elsewhere() = (widgets().values + listOfNotNull(wallpaper()?.place)).map { it.id }.toSet()

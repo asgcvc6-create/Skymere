@@ -124,10 +124,10 @@ internal val NameStyle = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Med
 /**
  * The full-screen scene of one place with its labels. Without weather it shows the bare landscape and says why.
  * [veil] is how far the city menu has opened over it, [covered] that nothing of it is to be seen, [news] that there is a newer app, and [onName] says where the name is, which the menu hangs from.
- * [bare] leaves only the picture, for the welcome, [onLayout] hands out where things are in it, and [onPainted] tells of the first picture.
+ * [hush] is how far the bars and their labels have made way for a card that lies there. [bare] leaves only the picture, for the welcome, [onLayout] hands out where things are in it, and [onPainted] tells of the first picture.
  */
 @Composable
-fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: SceneMotion, open: Boolean, veil: () -> Float = { 0f }, week: Week? = null, covered: Boolean = false, news: Boolean = false, onSettings: () -> Unit = {}, onName: (Rect) -> Unit = {}, bare: Boolean = false, onLayout: (SceneLayout) -> Unit = {}, onPainted: () -> Unit = {}, onPlaces: () -> Unit) {
+fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: SceneMotion, open: Boolean, veil: () -> Float = { 0f }, hush: () -> Float = { 0f }, week: Week? = null, covered: Boolean = false, news: Boolean = false, onSettings: () -> Unit = {}, onName: (Rect) -> Unit = {}, bare: Boolean = false, onLayout: (SceneLayout) -> Unit = {}, onPainted: () -> Unit = {}, onPlaces: () -> Unit) {
     val view = LocalView.current; val context = LocalContext.current; val density = LocalDensity.current; val direction = LocalLayoutDirection.current
     val units = model.units; val clock24 = units.clock24; val hidden by rememberUpdatedState(covered)
     // Copies of the moving values for the labels, refreshed once a frame.
@@ -158,6 +158,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
     if (preview) LaunchedEffect(shown, LocalGrey.current) { withFrameNanos { inks = LabelInks.of(motion); tones = tonesOf(motion) } }
     DisposableEffect(Unit) { onDispose { scene?.close() } }
     LaunchedEffect(scene) { snapshotFlow(veil).collect { motion.veil = it } }
+    LaunchedEffect(scene) { snapshotFlow(hush).collect { motion.hush = it } }
 
     // Looking around the day is a visit: a moment after the finger lifts, the scene goes back to the present hour, and it stays there as the hours pass.
     var held by remember { mutableStateOf(false) }; var moves by remember { mutableIntStateOf(0) }
@@ -213,7 +214,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
             Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Open the settings", role = Role.Button, onClick = onSettings).semantics { contentDescription = if (news) "Settings. A new version is available." else "Settings" })
         if (!shown.known) return@BoxWithConstraints
         // The labels go out of focus together with the picture under them, and leave with the bars when the week comes up.
-        fun GraphicsLayerScope.leave() { val at = lift?.at ?: 0f; alpha = 1 - (at * 2.5f).coerceAtMost(1f); translationY = -at * (l.h - l.strip) * l.cell }
+        fun GraphicsLayerScope.leave() { val at = lift?.at ?: 0f; alpha = 1 - maxOf(at * 2.5f, hush()).coerceAtMost(1f); translationY = -at * (l.h - l.strip) * l.cell }
         fun GraphicsLayerScope.soften() {
             val v = (veil() * l.blur * l.cell - .5f) / .57735f; // from the picture's measure of blur to Android's
             renderEffect = if (v > .1f) BlurEffect(v, v, TileMode.Decal) else null
@@ -232,7 +233,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(strip)
             .systemGestureExclusion()
             .semantics {
-                if (lift?.open == true) return@semantics
+                if (lift?.open == true || hush() > 0) return@semantics
                 contentDescription = "Hour of day"
                 stateDescription = "${hourName(hour, clock24)}, $temp ${units.degrees}, ${said.lowercase()}"
                 progressBarRangeInfo = ProgressBarRangeInfo(hour.toFloat(), 0f..shown.day.last.toFloat(), maxOf(0, shown.day.last - 1))
@@ -241,7 +242,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         if (week == null || lift == null || week.days.isEmpty()) return@BoxWithConstraints
         // The gestures of the whole scene answer for the arrow too, so that a swipe can start on it.
         Box(Modifier.offset { IntOffset((l.w * l.cell - 48.dp.roundToPx()) / 2, l.barBase * l.cell + ((if (l.wide) ARROW_TOP_WIDE else ARROW_TOP) - 12.dp).roundToPx()) }.size(48.dp).graphicsLayer { leave(); soften() }
-            .semantics { if (!lift.open) { contentDescription = "Next ${week.days.size} days"; role = Role.Button; onClick("Show") { lift.show(true); true } } }, Alignment.Center) { Line(Sign.DOWN, light, width = 24.dp) }
+            .semantics { if (!lift.open && hush() == 0f) { contentDescription = "Next ${week.days.size} days"; role = Role.Button; onClick("Show") { lift.show(true); true } } }, Alignment.Center) { Line(Sign.DOWN, light, width = 24.dp) }
 
         if (!week.ready && !lift.there) return@BoxWithConstraints
         // Under the edge of the screen the page is not kept up to date: nobody sees it, and the drag needs the time.

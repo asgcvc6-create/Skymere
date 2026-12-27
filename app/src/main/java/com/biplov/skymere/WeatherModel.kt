@@ -65,7 +65,7 @@ class WeatherModel(private val store: Store, private val service: Service, priva
         asking[NOWHERE.id] = true; troubles -= NOWHERE.id; looked = true; val before = visit
         viewModelScope.launch {
             try { val p = withContext(io) { val p = device() ?: service.here(); try { service.settle(p) } catch (e: ServiceException) { p } }
-                if (visit == before || current == null) open(p) else if (!saved(p)) { places += p; remember(); refresh(p) } } // someone who has opened a city meanwhile stays there
+                if (visit == before || current == null) open(p) else if (!saved(p)) { val known = store.known(p); places += known; remember(); refresh(known) } } // someone who has opened a city meanwhile stays there
             catch (e: ServiceException) { troubles[NOWHERE.id] = e.trouble } finally { asking -= NOWHERE.id }
         }
     }
@@ -80,7 +80,14 @@ class WeatherModel(private val store: Store, private val service: Service, priva
     private var looked = places.isNotEmpty()
 
     /** Shows a place, saving it if it is new. */
-    fun open(p: Place) { val known = places.firstOrNull { it.id == p.id } ?: p.also { places += it }; current = known; now = clock(); visit++; remember(); refresh(known) }
+    fun open(p: Place) { val known = places.firstOrNull { it.id == p.id } ?: store.known(p).also { places += it }; current = known; now = clock(); visit++; remember(); refresh(known) }
+
+    /** Shows the open city in another of its scenes, everywhere. */
+    fun showScene(n: Int) {
+        val at = places.indexOfFirst { it.id == current?.id }; if (at < 0 || places[at].scene == n) return
+        val p = places[at].copy(scene = n); places[at] = p; current = p
+        remember { places.toList().firstOrNull { it.id == p.id }?.let(store::follow) } // the scene chosen last, whichever is saved first
+    }
 
     fun remove(p: Place) {
         val at = places.indexOfFirst { it.id == p.id }; if (at < 0) return
@@ -94,7 +101,7 @@ class WeatherModel(private val store: Store, private val service: Service, priva
     fun moveTo(p: Place, to: Int) { val from = places.indexOfFirst { it.id == p.id }; if (from >= 0) move(p, to - from) }
     /** Moves a place [by] steps in the list. */
     fun move(p: Place, by: Int) { val from = places.indexOfFirst { it.id == p.id }; val to = from + by; if (from < 0 || to !in places.indices) return; places.add(to, places.removeAt(from)); remember() }
-    private fun remember() { if (keep) viewModelScope.launch(io) { synchronized(store) { store.save(places.toList(), current?.id) }; saved.invoke() } }
+    private fun remember(more: () -> Unit = {}) { if (keep) viewModelScope.launch(io) { synchronized(store) { store.save(places.toList(), current?.id); more() }; saved.invoke() } }
 
     /** The app came to the front. */
     fun resume() {

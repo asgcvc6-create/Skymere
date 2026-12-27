@@ -30,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.biplov.skymere.WeatherModel
+import com.biplov.skymere.art.Look
 import com.biplov.skymere.data.Place.Companion.NOWHERE
 import com.biplov.skymere.data.sceneOf
 import com.biplov.skymere.notice.WeatherNotice
@@ -39,6 +40,7 @@ import com.biplov.skymere.scene.SceneLayout
 import com.biplov.skymere.scene.SceneMotion
 import com.biplov.skymere.update.Notice
 import com.biplov.skymere.update.Updates
+import com.biplov.skymere.wallpaper.Wallpapers
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 
@@ -98,14 +100,18 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
     // What a new version brought lies over everything too, once, for people who had an older one.
     var news by rememberSaveable { mutableStateOf(false) }; val sheet = remember { Animatable(if (news) 1f else 0f) }; val sheeted by remember { derivedStateOf { sheet.value > 0f } }; val hidden by remember { derivedStateOf { page.value == 1f || sheet.value == 1f } }
     LaunchedEffect(news) { sheet.animateTo(if (news) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (news) 380f else 560f, .001f)) }
+    // A card for another scene of the open city, over the bars.
+    var scenes by rememberSaveable { mutableStateOf(false) }; val card = remember { Animatable(if (scenes) 1f else 0f) }; val carded by remember { derivedStateOf { card.value > 0f } }; val raised = remember { { card.value } }
+    LaunchedEffect(scenes) { card.animateTo(if (scenes) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (scenes) 380f else 560f, .001f)) }
+    BackHandler(scenes) { scenes = false }
     fun choose(n: Int) { choice = if (n == 0) null else model.visit.toLong() to days[n].date.toEpochDay() }
-    BackHandler(!open && (lift.open || chosen > 0)) { if (lift.open) lift.show(false) else { choose(0); motion.glideTo(hourNow(model)) } }
+    BackHandler(!open && !scenes && (lift.open || chosen > 0)) { if (lift.open) lift.show(false) else { choose(0); motion.glideTo(hourNow(model)) } }
     // Asked only here, when somebody taps it. Whatever the answer, a city is found: a refusal just means a rougher guess.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.find() }
     fun leave() { leaving = true; model.welcomed() }
     val askFirst = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { leave(); if (it) model.find() else seek = true } // a refusal goes on with the search
     val visit = remember { intArrayOf(model.visit) }
-    LaunchedEffect(model.visit) { if (visit[0] != model.visit && !editing) close(); visit[0] = model.visit }
+    LaunchedEffect(model.visit) { if (visit[0] != model.visit) { if (!editing) close(); scenes = false }; visit[0] = model.visit }
     // One number moves everything: the menu drops from the name, the arrow turns and the scene goes out of focus. It can turn back halfway.
     val unfold = remember { Animatable(if (open) 1f else 0f) }
     LaunchedEffect(open) { unfold.animateTo(if (open) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (open) 420f else 560f, .001f)) }
@@ -117,13 +123,13 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
     // What the settings cover is out of reach for screen readers too.
     BoxWithConstraints(Modifier.fillMaxSize().then(if (setup || news) Modifier.clearAndSetSemantics {} else Modifier)) {
         var sceneLayout by remember { mutableStateOf<SceneLayout?>(null) }
-        SceneScreen(model, place, shown, motion, open, opened, remember(days, chosen, ready, model.visit) { Week(days, chosen, lift, ready, ::choose) }, hidden, updates?.news == true, { if (open) close(); setup = true }, { name = it }, guide != Guide.NONE, { sceneLayout = it }, { painted = true }) { if (open) close() else open = true }
+        SceneScreen(model, place, shown, motion, open, opened, raised, remember(days, chosen, ready, model.visit) { Week(days, chosen, lift, ready, ::choose) }, hidden, updates?.news == true, { if (open) close(); scenes = false; setup = true }, { name = it }, guide != Guide.NONE, { sceneLayout = it }, { painted = true }) { scenes = false; if (open) close() else open = true }
         if (guide != Guide.NONE) Welcome(sceneLayout, motion, !leaving, curtain, guide == Guide.AGAIN,
             { if (context.checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED) { leave(); model.find() } else askFirst.launch(ACCESS_COARSE_LOCATION) }, { leave(); seek = true },
             { val first = guide == Guide.FIRST; leave(); if (first) model.find() }) { guide = Guide.NONE; leaving = false; if (seek) open = true }
         if (open) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }.clearAndSetSemantics {})
         if (rehearsal > 0 && !open && !there) Box(Modifier.offset(maxWidth * 2).fillMaxSize()) {
-            CityMenu(model, remember { Inks4(motion.palette()) }, false, { 1f }, rehearsal == 2, {}, onNear = {}) {}
+            CityMenu(model, remember { Inks4(motion.palette()) }, false, { 1f }, rehearsal == 2, {}, onScene = {}, onNear = {}) {}
         }
         if ((open || there) && name != Rect.Zero) with(LocalDensity.current) {
             val inks = remember { Inks4(motion.palette()) }
@@ -134,12 +140,17 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
             Box(Modifier.offset(name.right.toDp() + PILL_END + APART, (name.top.toDp() - PILL_Y).coerceAtLeast(0.dp)).size(name.height.toDp() + PILL_Y * 2) // and so does the gear's circle
                 .clickable(remember { MutableInteractionSource() }, null) { close(); setup = true }.clearAndSetSemantics {})
             Box(Modifier.fillMaxSize().padding(start = left, top = below, end = left, bottom = WindowInsets.safeDrawing.getBottom(this).toDp() + 12.dp)) {
-                CityMenu(model, inks, open, opened, editing, { editing = it }, seek = seek, onNear = { if (context.checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED) model.find() else ask.launch(ACCESS_COARSE_LOCATION) }) { model.open(it) }
+                CityMenu(model, inks, open, opened, editing, { editing = it }, seek = seek, onScene = { close(); lift.show(false); scenes = true }, onNear = { if (context.checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED) model.find() else ask.launch(ACCESS_COARSE_LOCATION) }) { model.open(it) }
             }
+        }
+        if (scenes) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { scenes = false } }.clearAndSetSemantics {})
+        if (scenes || carded) {
+            val four = remember(place.copy(scene = 0), forecast, today, chosen, hot) { List(Look.SCENES) { Wallpapers.bare(sceneOf(place.copy(scene = it), forecast, model.now, days.getOrNull(chosen)?.at, hot)) } }
+            ChangeScene(four, place.scene, remember { motion.target }, grey, inksOf(motion, grey), maxHeight < 480.dp, raised, { if (scenes) model.showScene(it) }) { scenes = false }
         }
     }
     if (setup || paged) SettingsPage(model, updates, inksOf(motion, grey), setup, { page.value }, { setup = false; guide = Guide.AGAIN; leaving = false }, { news = true; setup = false }) { setup = false }
-    val settled = !curtain && guide == Guide.NONE && !model.greeting; val clear = settled && !open && !there && !setup && !paged && !lift.open && !news && !sheeted
+    val settled = !curtain && guide == Guide.NONE && !model.greeting; val clear = settled && !open && !there && !scenes && !carded && !setup && !paged && !lift.open && !news && !sheeted
     if (clear && model.news) LaunchedEffect(Unit) { delay(900); news = true }
     if (news || sheeted) WhatsNew(model, inksOf(motion, grey), news, { sheet.value }) { news = false; model.toldNews() }
     LaunchedEffect(owner, model.settings, model.phone) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { WeatherNotice.plan(context, model.settings) } }

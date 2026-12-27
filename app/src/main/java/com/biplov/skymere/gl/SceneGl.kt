@@ -43,6 +43,7 @@ class SceneGl(source: Shaders) {
     private var seed = Int.MIN_VALUE
     private var grey = false
     private var look: com.biplov.skymere.art.Look? = null
+    private var name = ""
     private lateinit var frame: Frame
     private lateinit var upload: ByteBuffer
     /** What the still picture was last drawn for. It is kept until the hour, the weather or a flash changes it. */
@@ -52,6 +53,8 @@ class SceneGl(source: Shaders) {
         val place = m.place
         if (l == layout && place.seed == seed && place.look == look) return
         val old = layout
+        // The same place in another scene: the one before dissolves into it, like one day into another.
+        val changes = l == old && m === shownBy && shownDay != null && place.name == name && !m.still; if (changes) keepOld(l, m)
         if (old == null || old.w != l.w || old.h != l.h) {
             upload = ByteBuffer.allocateDirect(l.w * l.h * 4).order(ByteOrder.nativeOrder())
             stillPic.size(l.w, l.horizon); airPic.size(l.w, l.horizon); printPic.size(l.w, l.h); fill(cells, l.w, l.h, null)
@@ -61,7 +64,7 @@ class SceneGl(source: Shaders) {
         frame = Frame(l, map, place.seed, place.look)
         glBindTexture(GL_TEXTURE_2D, clouds)
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 20, frame.cloudCount, 0, GL_RGBA, GL_FLOAT, ByteBuffer.allocateDirect(frame.clouds.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(frame.clouds); position(0) })
-        layout = l; seed = place.seed; look = place.look; stillFor = FloatArray(0); shownDay = null; turning = false
+        layout = l; seed = place.seed; look = place.look; name = place.name; stillFor = FloatArray(0); if (changes) shownDay = m.day else { shownDay = null; turning = false }
     }
 
     /** How many rows the last picture was moved up. */

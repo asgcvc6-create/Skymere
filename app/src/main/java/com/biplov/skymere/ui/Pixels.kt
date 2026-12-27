@@ -56,7 +56,7 @@ internal fun Pixels(art: List<String>, firstInk: () -> Color, secondInk: () -> C
 }
 
 /** The signs on controls. These are smooth on purpose: pixels are for the weather and the scene, not for the things people press. */
-internal enum class Sign { DOWN, TICK, SEARCH, CROSS, GRIP, PIN, GEAR, BACK, NEXT, MAIL, CUP, OUT, CODE, LOAD, GITHUB, PLAY, PLUS, STAR }
+internal enum class Sign { DOWN, TICK, SEARCH, CROSS, GRIP, PIN, GEAR, BACK, NEXT, MAIL, CUP, OUT, CODE, LOAD, GITHUB, PLAY, PLUS, STAR, PICTURE }
 /** The warm dot and heart, the only colour here that is not the scene's. */
 internal val NEWS = Color(0xFFFB7185)
 /** True while the app is shown in black and white. */
@@ -77,6 +77,7 @@ internal fun Line(sign: Sign, color: Color, modifier: Modifier = Modifier, width
         Sign.TICK -> path(4.5f, 10.5f, 8.5f, 14.5f, 16f, 5.5f)
         Sign.SEARCH -> { drawCircle(color, 5.5f * u, Offset(9 * u, 9 * u), style = pen); path(13.2f, 13.2f, 17f, 17f) }
         Sign.PLUS -> { path(10f, 3.5f, 10f, 16.5f); path(3.5f, 10f, 16.5f, 10f) }
+        Sign.PICTURE -> { drawRoundRect(color, Offset(2.8f * u, 4 * u), Size(14.4f * u, 12 * u), CornerRadius(2.2f * u), style = pen); path(3.2f, 13.6f, 7.4f, 9.4f, 10.8f, 12.8f, 12.7f, 10.9f, 16.8f, 14.8f) }
         Sign.CROSS -> { path(5f, 5f, 15f, 15f); path(15f, 5f, 5f, 15f) }
         Sign.GRIP -> { path(3f, 7f, 17f, 7f); path(3f, 13f, 17f, 13f) }
         Sign.BACK -> path(12.5f, 4.5f, 7f, 10f, 12.5f, 15.5f)
