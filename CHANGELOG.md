@@ -2,6 +2,13 @@
 
 Changes that people using the app will notice are listed here.
 
+## v1.2.0
+
+- More variety for towns: sixteen new landmarks, such as stations, markets, old bridges, town halls, big wheels and fishing nets.
+- Change scene: every city now has four scenes to choose from. Tap the city name, then "Change scene". Widgets and the live wallpaper show the one you choose.
+- Cities already in your list keep the scene they have.
+- The live wallpaper can show the temperature, on the home screen only. It is off until you switch it on in the wallpaper's settings, and it never shows on the lock screen.
+
 ## v1.1.0
 
 - Live wallpaper: the moving scene on your home screen, and on the lock screen where your phone allows it. It follows the city you open in the app, or keeps one of its own, and has its own black and white switch.
