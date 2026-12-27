@@ -41,8 +41,8 @@ data class Settings(val fahrenheit: Boolean? = null, val clock24: Boolean? = nul
 
     fun toJson(): String = JSONObject().put("fahrenheit", fahrenheit).put("clock24", clock24).put("wind", wind?.name).put("inches", inches).put("miles", miles).put("updates", updates).put("notices", notices).put("rain", rain).put("grey", grey).put("ticks", ticks).put("welcomed", welcomed).put("seen", seen).toString()
     companion object {
-        /** Goes up by one with every version that has something to tell on its What's new page. */
-        const val NEWS = 1
+        /** The number of the newest version that has something to tell. */
+        val NEWS get() = News.ALL.last().number
         /** Anything unreadable is as if it had never been chosen. */
         fun of(text: String): Settings = try {
             val o = JSONObject(text); fun flag(k: String) = o.opt(k) as? Boolean

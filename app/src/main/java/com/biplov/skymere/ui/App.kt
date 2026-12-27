@@ -97,13 +97,16 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
     // The settings lie over everything and slide in from below.
     var setup by rememberSaveable { mutableStateOf(false) }; val page = remember { Animatable(if (setup) 1f else 0f) }; val paged by remember { derivedStateOf { page.value > 0f } }
     LaunchedEffect(setup) { page.animateTo(if (setup) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (setup) 380f else 560f, .001f)) }
-    // What a new version brought lies over everything too, once, for people who had an older one.
-    var news by rememberSaveable { mutableStateOf(false) }; val sheet = remember { Animatable(if (news) 1f else 0f) }; val sheeted by remember { derivedStateOf { sheet.value > 0f } }; val hidden by remember { derivedStateOf { page.value == 1f || sheet.value == 1f } }
+    // What came after the version somebody had lies over everything too, once: a page, or a card over the bars when there were only fixes.
+    var before by rememberSaveable { mutableIntStateOf(model.settings.seen) }; val told = remember(before) { model.since(before) }; val covers by rememberUpdatedState(told.any { it.page })
+    var news by rememberSaveable { mutableStateOf(false) }; val sheet = remember { Animatable(if (news) 1f else 0f) }; val sheeted by remember { derivedStateOf { sheet.value > 0f } }; val hidden by remember { derivedStateOf { page.value == 1f || covers && sheet.value == 1f } }
     LaunchedEffect(news) { sheet.animateTo(if (news) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (news) 380f else 560f, .001f)) }
     // A card for another scene of the open city, over the bars.
-    var scenes by rememberSaveable { mutableStateOf(false) }; val card = remember { Animatable(if (scenes) 1f else 0f) }; val carded by remember { derivedStateOf { card.value > 0f } }; val raised = remember { { card.value } }
+    var scenes by rememberSaveable { mutableStateOf(false) }; val card = remember { Animatable(if (scenes) 1f else 0f) }; val carded by remember { derivedStateOf { card.value > 0f } }; val raised = remember { { maxOf(card.value, if (covers) 0f else sheet.value) } }
     LaunchedEffect(scenes) { card.animateTo(if (scenes) 1f else 0f, spring(Spring.DampingRatioNoBouncy, if (scenes) 380f else 560f, .001f)) }
     BackHandler(scenes) { scenes = false }
+    fun tell() { before = model.settings.seen; news = true }
+    fun heard() { news = false; model.toldNews() }
     fun choose(n: Int) { choice = if (n == 0) null else model.visit.toLong() to days[n].date.toEpochDay() }
     BackHandler(!open && !scenes && (lift.open || chosen > 0)) { if (lift.open) lift.show(false) else { choose(0); motion.glideTo(hourNow(model)) } }
     // Asked only here, when somebody taps it. Whatever the answer, a city is found: a refusal just means a rougher guess.
@@ -120,6 +123,8 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
     // The first menu after a start is slow to build. So it is built twice out of sight, plain and in editing, once the scene has settled.
     var rehearsal by remember { mutableIntStateOf(0) }; var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (!new) delay(1200); while (curtain || motion.busy) delay(100); for (step in 1..2) { rehearsal = step; delay(100) }; rehearsal = 0; delay(100); ready = true }
+    // The open city in each of its scenes, for the card and the page that offer them.
+    val four = if (model.current != null && (scenes || carded || covers && (news || sheeted))) remember(place.copy(scene = 0), forecast, today, chosen, hot) { List(Look.SCENES) { Wallpapers.bare(sceneOf(place.copy(scene = it), forecast, model.now, days.getOrNull(chosen)?.at, hot)) } } else emptyList()
     // What the settings cover is out of reach for screen readers too.
     BoxWithConstraints(Modifier.fillMaxSize().then(if (setup || news) Modifier.clearAndSetSemantics {} else Modifier)) {
         var sceneLayout by remember { mutableStateOf<SceneLayout?>(null) }
@@ -144,15 +149,14 @@ fun App(model: WeatherModel, updates: Updates? = null, launch: Launch? = null) =
             }
         }
         if (scenes) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { scenes = false } }.clearAndSetSemantics {})
-        if (scenes || carded) {
-            val four = remember(place.copy(scene = 0), forecast, today, chosen, hot) { List(Look.SCENES) { Wallpapers.bare(sceneOf(place.copy(scene = it), forecast, model.now, days.getOrNull(chosen)?.at, hot)) } }
-            ChangeScene(four, place.scene, remember { motion.target }, grey, inksOf(motion, grey), maxHeight < 480.dp, raised, { if (scenes) model.showScene(it) }) { scenes = false }
-        }
+        if ((scenes || carded) && four.isNotEmpty()) ChangeScene(four, place.scene, remember { motion.target }, grey, inksOf(motion, grey), maxHeight < 480.dp, { card.value }, { if (scenes) model.showScene(it) }) { scenes = false }
     }
-    if (setup || paged) SettingsPage(model, updates, inksOf(motion, grey), setup, { page.value }, { setup = false; guide = Guide.AGAIN; leaving = false }, { news = true; setup = false }) { setup = false }
+    if (setup || paged) SettingsPage(model, updates, inksOf(motion, grey), setup, { page.value }, { setup = false; guide = Guide.AGAIN; leaving = false }, { lift.show(false); tell(); setup = false }) { setup = false }
     val settled = !curtain && guide == Guide.NONE && !model.greeting; val clear = settled && !open && !there && !scenes && !carded && !setup && !paged && !lift.open && !news && !sheeted
-    if (clear && model.news) LaunchedEffect(Unit) { delay(900); news = true }
-    if (news || sheeted) WhatsNew(model, inksOf(motion, grey), news, { sheet.value }) { news = false; model.toldNews() }
+    if (clear && model.news) LaunchedEffect(Unit) { delay(900); tell() }
+    if (news || sheeted) { val inks = inksOf(motion, grey); val at = remember { motion.target }
+        if (covers) WhatsNew(model, inks, told, four, at, news, { sheet.value }, ::heard)
+        else { BackHandler(news) { heard() }; if (news) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { heard() } }.clearAndSetSemantics {}); Fixes(told, inks, { sheet.value }) { if (news) heard() } } }
     LaunchedEffect(owner, model.settings, model.phone) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { WeatherNotice.plan(context, model.settings) } }
     if (updates != null) {
         // It looks for a new version by itself only once the scene is there, so that it can say so.

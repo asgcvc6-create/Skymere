@@ -34,10 +34,10 @@ internal val names = listOf("Shillong", "Llanfairpwllgwyngyllgogerychwyrndrobwll
 /** Air quality for the first three days only, as far as the real service reaches on a bad day. */
 internal val AIR = (0 until 72).let { h -> """{"hourly":{"time":[${h.joinToString { (1798050600L + it * 3600).toString() }}],"us_aqi":[${h.joinToString { (90 + it).toString() }}]}}""" }
 internal fun read(n: String) = ScreenTest::class.java.getResource("/api/$n.json")!!.readText()
-internal fun model(count: Int, fail: Trouble? = null, here: String = """{"city":"Leh","region":"Ladakh","country":"India","latitude":"34.17","longitude":"77.58"}""", new: Boolean = false, old: Boolean = false): WeatherModel {
-    val store = Store(Files.createTempDirectory("lake").toFile()); if (!new) store.save(Settings(welcomed = true, seen = if (old) 0 else Settings.NEWS))
+internal fun model(count: Int, fail: Trouble? = null, here: String = """{"city":"Leh","region":"Ladakh","country":"India","latitude":"34.17","longitude":"77.58"}""", new: Boolean = false, versions: List<News> = News.ALL, seen: Int = versions.last().number): WeatherModel {
+    val store = Store(Files.createTempDirectory("lake").toFile()); if (!new) store.save(Settings(welcomed = true, seen = seen))
     val texts = listOf("mumbai", "tromso", "mcmurdo").filter { "hourly" in read(it) }.map(::read); var n = 0
-    val m = WeatherModel(store, Service { u -> fail?.let { throw ServiceException(it) }; if ("search" in u) read("leh") else if ("geojs" in u) here else if ("air-quality" in u) AIR else synchronized(names) { texts[n++ % texts.size] } }, { NOW }, Dispatchers.Main)
+    val m = WeatherModel(store, Service { u -> fail?.let { throw ServiceException(it) }; if ("search" in u) read("leh") else if ("geojs" in u) here else if ("air-quality" in u) AIR else synchronized(names) { texts[n++ % texts.size] } }, { NOW }, Dispatchers.Main, versions = versions)
     val all = FAMOUS.take(3).map { it.place } + names.mapIndexed { i, x -> Place(50L + i, x, "Meghalaya", "India", 25.5 + i, 91.8) }
     for (p in all.take(count)) m.open(p); if (count > 0) m.open(all[0]); return m
 }

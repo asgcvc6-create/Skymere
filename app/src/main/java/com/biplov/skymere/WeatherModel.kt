@@ -23,7 +23,8 @@ import java.time.ZoneOffset
 class WeatherModel(private val store: Store, private val service: Service, private val clock: () -> Long = System::currentTimeMillis,
                    private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(4), private val device: suspend () -> Place? = { null },
                    /** False for a list that is only looked at, as when a widget asks for its city. */ private val keep: Boolean = true,
-                   /** Called when the list or the open place has been saved. */ private val saved: () -> Unit = {}) : ViewModel() {
+                   /** Called when the list or the open place has been saved. */ private val saved: () -> Unit = {},
+                   /** What the versions of the app had to tell. */ private val versions: List<News> = News.ALL) : ViewModel() {
     val places = mutableStateListOf<Place>()
     var current by mutableStateOf<Place?>(null); private set
     /** The time, refreshed by [tick]. */
@@ -72,10 +73,13 @@ class WeatherModel(private val store: Store, private val service: Service, priva
     /** Someone new is still on the welcome page. Until they choose, nothing is looked up. */
     val greeting get() = !settings.welcomed && places.isEmpty()
     /** The welcome page is done. What comes next was chosen there. */
-    fun welcomed() { looked = true; if (!settings.welcomed) choose(settings.copy(welcomed = true, seen = Settings.NEWS)) }
+    fun welcomed() { looked = true; if (!settings.welcomed) choose(settings.copy(welcomed = true, seen = newest)) }
+    private val newest get() = versions.last().number
     /** An older version was here before this one, so there is something to tell. */
-    val news get() = !greeting && settings.seen < Settings.NEWS
-    fun toldNews() { if (settings.seen < Settings.NEWS) choose(settings.copy(seen = Settings.NEWS)) }
+    val news get() = !greeting && settings.seen < newest
+    /** What came after the version that had shown number [seen], or the newest again. */
+    fun since(seen: Int) = News.since(seen, versions)
+    fun toldNews() { if (settings.seen < newest) choose(settings.copy(seen = newest)) }
     /** Looks by itself only for someone new, never after the last city was removed. */
     private var looked = places.isNotEmpty()
 
