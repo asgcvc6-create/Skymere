@@ -15,6 +15,7 @@ import com.biplov.skymere.art.Mat.SKY
 import com.biplov.skymere.art.Mat.TREE
 import com.biplov.skymere.art.Mat.WINDOW
 import com.biplov.skymere.art.Mat.WIRE
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -263,4 +264,58 @@ internal fun Brush.sail(q: Double, z: Double, s: Double, junk: Boolean) {
     if (junk) { for ((x, h, wide) in listOf(Triple(-13.0, 22.0, 9.0), Triple(-3.0, 32.0, 14.0), Triple(12.0, 20.0, 9.0))) { fill(x at 5, x + wide at 6, x + wide * .7 at h, x - wide * .1 at h - 3, LANDMARK, RED) { f, e -> (if (e * 6 % 1 < .2) .4 else .82) - if (f > .7) .2 else 0.0 }; var y = 0.0; while (y < h + 3) { p(x + wide * .3, y, BOAT, 0.0); y += k } } }
     else { fill(-9 at 5, 13 at 4, 3 at 24, -2 at 36, LANDMARK, 0.0) { f, _ -> .98 - f * .34 }; var y = 0.0; while (y < 20) { p(-3.0, y, BOAT, 0.0); y += k } }
     val half = if (junk) 21.0 else 15.0; var x = -half; while (x <= half) { val e = abs(x) / half; var y = 3 + e * e * (if (junk) 5 else 3) * if (x < 0 && !junk) 1.4 else 1.0; val low = -3 * (1 - e * e * e); val top = y; while (y > low) { p(x, y, BOAT, if (y > top - 1.2) .7 else 0.0); y -= k }; x += k }
+}
+
+/** Sharurah, on the western edge of the Empty Quarter: high dunes, a caravan, the town, and the black rock to its south. */
+internal fun Brush.sharurah(): Near {
+    // Two rows of dunes, each with a long lit side and a short shaded one
+    fun dunes(base: Double, high: Double, span: Double, off: Double, m: Int, tone: Double) {
+        for (i in 0 until w) {
+            val x = (i - cx) / u; val s = (x + off) / span; val f = s - floor(s)
+            val crest = if (f < .68) sin(f / .68 * PI / 2).pow(2) else ((1 - f) / .32).pow(1.6)
+            val top = base + high * crest * (.7 + .5 * noise.n1(floor(s) * 7.3 + off))
+            for (j in 0 until rnd(top * u)) map.put(i, hy - 1 - j, m, (tone + (if (f < .68) .08 else -.08) + (noise.n2(x * .05, j / u * .5) - .5) * .08).coerceIn(0.0, .39), if (f < .68) -.45 else .55)
+        }
+    }
+    map.tint = SAND; dunes(14.0, 30.0, 190.0, 40.0, MOUNTAIN, .28); dunes(6.0, 16.0, 124.0, 7.0, FAR_HILL, .34); map.tint = 0
+    /** A house with a flat roof and a low wall around it. */
+    fun house(x: Double, wide: Double, high: Double) {
+        box(x, 0.0, wide, high, LANDMARK, GOLD) { a, _ -> if (a > x + wide * .72) .5 else .9 }
+        box(x - .5, high, wide + 1, 1.4, LANDMARK, 1.0, GOLD)
+        var a = x + 2; while (a < x + wide - 2.5) { box(a, high * .42, 1.8, 2.6, WINDOW, 1.0); a += 4.4 }
+    }
+    var x = left; while (x < right) { val q = 10 + r.next() * 9; if (x + q < (if (roomy) -108 else -68) || x > 82) house(x, q, 7 + r.next() * 7); x += q + 2 + r.next() * 6 }
+    // The mosque with its dome and two minarets
+    val m = 26.0
+    box(m - 22, 0, 44, 18, LANDMARK, .94); box(m - 23, 18, 46, 2, LANDMARK, 1.0)
+    box(m - 9, 20, 18, 6, LANDMARK, .86); disc(m, 26.0, 10.0, 11.0, LANDMARK, half = true) { a, _ -> .88 - a * .34 }
+    line(m, 37, m, 43, LANDMARK, .9, GOLD)
+    for (i in -3..3) if (i != 0) { box(m + i * 6 - 1.4, 5, 2.8, 7, WINDOW, 1.0); disc(m + i * 6, 12.0, 1.4, 1.8, WINDOW, 1.0, 0.0, true) }
+    box(m - 3, 0, 6, 9, ROOF, 0.0); disc(m, 9.0, 3.0, 3.4, ROOF, 0.0, 0.0, true)
+    for (s in SIDES) { val a = m + s * 28
+        box(a - 2.6, 0, 5.2, 50, LANDMARK, .9); box(a + .8, 0, 1.8, 50, LANDMARK, .56)
+        box(a - 4, 36, 8, 2, LANDMARK, 1.0); box(a - 3.4, 49, 6.8, 2, LANDMARK, 1.0); box(a - 1.7, 51, 3.4, 9, LANDMARK, .84)
+        disc(a, 60.0, 2.4, 4.0, LANDMARK, .96, GOLD, true); line(a, 64, a, 68, LANDMARK, .9, GOLD) }
+    // The water tower
+    val t = if (roomy) 112.0 else 72.0
+    spindle(t, LANDMARK, 0.0, 0 at 4.6, 40 at 2.6) { a, _ -> if (a > t + 1) .5 else .9 }
+    spindle(t, LANDMARK, 0.0, 40 at 3.0, 48 at 13.0, 54 at 13.0, 58 at 7.0) { a, b -> (if (a > t + 4) .52 else .95) - (if (b > 48 && b < 50) .3 else 0.0) }
+    line(t, 58, t, 65, WIRE, 1.0)
+    // The black rock that rises to the south
+    rock(if (roomy) -200.0 else -140.0, if (roomy) -120.0 else -76.0, LANDMARK, .2) { a -> val c = if (roomy) -160.0 else -108.0; 22 * (1 - (abs(a - c) / 40).coerceAtMost(1.0).pow(1.7)) + noise.n1(a * .22) * 7 - 3 }
+    for (a in doubleArrayOf(-10.0, 66.0, 92.0, -72.0, 134.0, -122.0, 168.0)) if (a > left - 5 && a < right + 5) palm(a, 1.0, 24 + r.next() * 12, TREE, r.next() * .24 - .12)
+    sand()
+    /** A camel walking to the left. */
+    fun camel(a: Double, s: Double) {
+        fun part(vararg p: P2) = poly(*p.map { (px, py) -> a + px * s at 2 + py * s }.toTypedArray(), m = LANDMARK, n = GOLD) { _, y -> if (y > 2 + 15 * s) .3 else .1 }
+        part(-9 at 10, 9 at 10, 10.5 at 14, 8 at 16.5, -7 at 16.5, -10 at 13)
+        part(-5 at 16, 4.5 at 16, .5 at 23, -1.5 at 23)
+        part(-10 at 12, -7 at 15.5, -14 at 23, -16.5 at 22)
+        part(-20 at 22, -14 at 21, -13.5 at 25, -17 at 25.5, -20.5 at 23.6)
+        part(9 at 15.5, 12.5 at 10, 11.2 at 9.4, 8.5 at 13)
+        for ((top, foot) in listOf(-8.0 to -10.0, -5.0 to -3.6, 5.0 to 3.4, 8.0 to 10.0)) part(top - 1.3 at 11, top + 1.3 at 11, foot + .9 at 0, foot - .9 at 0)
+    }
+    camel(-52.0, 1.0); camel(-24.0, .82)
+    if (roomy) camel(-84.0, .9)
+    return Near.ROCKS
 }

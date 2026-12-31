@@ -1,5 +1,6 @@
 package com.biplov.skymere.data
 
+import com.biplov.skymere.art.City
 import com.biplov.skymere.art.Facts
 import org.json.JSONException
 import org.json.JSONObject
@@ -38,7 +39,7 @@ class Service(private val get: (String) -> String = ::download) {
         val arabic = ask("ar"); val english = ask("en"); val shown = arabic.associateBy { it.id }
         val found = english.map { e -> shown[e.id]?.let { a -> e.copy(name = a.name, shownWhere = a.where) } ?: e } + arabic.filter { a -> english.none { it.id == a.id } }.map { it.copy(shownWhere = it.where) }
         val famous = Place.famous(typed); val ids = famous.map { it.id }.toSet()
-        return famous + found.filter { it.id !in ids }
+        return famous + found.filter { f -> f.id !in ids && famous.none { it.city == City.SHARURAH && it.kmTo(f) < 10 } }
     }
     /** The lie of the land within 30 km, and last year's rain and temperatures. */
     fun facts(p: Place, year: Int): Facts {

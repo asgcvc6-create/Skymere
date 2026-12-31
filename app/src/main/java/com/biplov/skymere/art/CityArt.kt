@@ -29,7 +29,7 @@ enum class City(val seed: Int, val tallX: Double, val wideX: Double, val cardX: 
     DUBAI(210, .52, .5, .57), SINGAPORE(211, .5, .5, .47), SYDNEY(212, .6, .58, .52), SAN_FRANCISCO(213, .4, .36, .4), ROME(214, .52, .5, .47), ISTANBUL(215, .47, .48, .48), CAIRO(216, .46, .48, .45),
     RIO(217, .42, .42, .5), HONG_KONG(218, .46, .46, .5), BARCELONA(219, .46, .48, .52),
     KOLKATA(220, .5, .5, .42), CHENNAI(221, .5, .48, .46), HYDERABAD(222, .52, .5, .48), JAIPUR(223, .5, .5, .46), AGRA(224, .5, .5, .46), VARANASI(225, .48, .48, .46), AMRITSAR(226, .46, .46, .46),
-    LUCKNOW(227, .5, .5, .46), KOCHI(228, .5, .48, .46), UDAIPUR(229, .44, .44, .46), PUNE(230, .5, .48, .46), AHMEDABAD(231, .42, .42, .42);
+    LUCKNOW(227, .5, .5, .46), KOCHI(228, .5, .48, .46), UDAIPUR(229, .44, .44, .46), PUNE(230, .5, .48, .46), AHMEDABAD(231, .42, .42, .42), SHARURAH(232, .5, .5, .5);
 
     fun x(w: Int, h: Int) = if (h < 60) .5 else if (h < 100) cardX else if (w > h) wideX else tallX
 
@@ -53,6 +53,7 @@ internal fun drawCity(c: City, b: Brush) {
         City.ISTANBUL -> b.istanbul(); City.CAIRO -> b.cairo(); City.RIO -> b.rio(); City.HONG_KONG -> b.hongKong(); City.BARCELONA -> b.barcelona()
         City.KOLKATA -> b.kolkata(); City.CHENNAI -> b.chennai(); City.HYDERABAD -> b.hyderabad(); City.JAIPUR -> b.jaipur(); City.AGRA -> b.agra(); City.VARANASI -> b.varanasi()
         City.AMRITSAR -> b.amritsar(); City.LUCKNOW -> b.lucknow(); City.KOCHI -> b.kochi(); City.UDAIPUR -> b.udaipur(); City.PUNE -> b.pune(); City.AHMEDABAD -> b.ahmedabad()
+        City.SHARURAH -> b.sharurah()
     }
     for (y in b.hy until b.h) for (x in 0 until b.w) b.map.put(x, y, Mat.WATER)
     if (b.simple) return

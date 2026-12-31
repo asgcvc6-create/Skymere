@@ -75,6 +75,8 @@ data class Place(val id: Long, val name: String, val region: String, val country
 class Famous(val city: City, val reachKm: Double, val place: Place, vararg val others: String)
 
 val FAMOUS = listOf(
+    // Its number is our own, below zero like those of places known only by position.
+    Famous(City.SHARURAH, 25.0, Place(-100, "شرورة", "Najran Region", "Saudi Arabia", 17.48333, 47.11667, 100199, Facts(720, 800, 0, 60, 20, 34), shownWhere = "نجران، السعودية"), "Sharurah", "Sharoura", "Sharora", "شرارة"),
     Famous(City.MUMBAI, 25.0, Place(1275339, "مومباي", "Maharashtra", "India", 19.07283, 72.88261, 12691836, Facts(8, 120, 7, 2669, 25, 30), shownWhere = "ماهاراشترا، الهند"), "Mumbai", "Bombay"),
     Famous(City.DELHI, 25.0, Place(1273294, "دلهي", "National Capital Territory of Delhi", "India", 28.65195, 77.23149, 11034555, Facts(231, 248, 0, 747, 14, 32), shownWhere = "الهند"), "Delhi", "New Delhi"),
     Famous(City.BANGALORE, 25.0, Place(1277333, "بنغالور", "Karnataka", "India", 12.97194, 77.59369, 8495492, Facts(918, 926, 0, 1035, 20, 27), shownWhere = "كارناتاكا، الهند"), "Bangalore", "Bengaluru"),
