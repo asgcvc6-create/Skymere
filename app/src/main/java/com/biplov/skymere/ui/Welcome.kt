@@ -79,13 +79,13 @@ fun Welcome(scene: SceneLayout?, motion: SceneMotion, here: Boolean, curtain: Bo
         val edge = Shadow(tones.dark, blurRadius = with(LocalDensity.current) { 7.dp.toPx() })
         Column(Modifier.padding(start = safe.calculateStartPadding(LayoutDirection.Ltr) + 28.dp, top = top + 12.dp, end = 20.dp).graphicsLayer { alpha = shown; if (side) translationX = up.value * wide.toPx() else translationY = -up.value * 8.dp.toPx() }) {
             BasicText("Skymere", Modifier.semantics { heading() }, TextStyle(tones.light, 46.sp, FontWeight.Medium, fontFamily = Sans, letterSpacing = (-.4).sp, lineHeight = 50.sp, shadow = edge), maxLines = 1)
-            BasicText("The day's weather over a little lake.", Modifier.padding(top = 4.dp).graphicsLayer { if (!side) alpha = 1 - (up.value * 2).coerceAtMost(1f) }, TextStyle(tones.light, 19.sp, fontFamily = Sans, lineHeight = 25.sp, shadow = edge))
+            BasicText("طقس يومك فوق بحيرة صغيرة.", Modifier.padding(top = 4.dp).graphicsLayer { if (!side) alpha = 1 - (up.value * 2).coerceAtMost(1f) }, TextStyle(tones.light, 19.sp, fontFamily = Sans, lineHeight = 25.sp, shadow = edge))
         }
         val tall = if (side) maxHeight else maxHeight - strip
         Box(Modifier.align(if (side) Alignment.CenterStart else Alignment.BottomCenter).width(wide).heightIn(tall, if (side) maxHeight else maxHeight - top - 72.dp)
             .graphicsLayer { if (side) translationX = (up.value - 1) * size.width else translationY = (1 - up.value) * size.height }.drawBehind { drawRect(tones.dark) }.verticalScroll(rememberScrollState()), Alignment.Center) {
             Moves(tall, side && low, { tones }, up.value == 1f && here, Modifier.widthIn(max = 560.dp).padding(start = if (side) safe.calculateStartPadding(LayoutDirection.Ltr) else 0.dp, top = if (side) top else 0.dp, bottom = safe.calculateBottomPadding())) {
-                if (again) Wide("Got it", { tones }, 2, onSkip) else { Wide("Use my location", { tones }, 2, onLocation); Wide("Search for a city", { tones }, 1, onSearch); Wide("Skip, make a good guess", { tones }, 0, onSkip) }
+                if (again) Wide("حسنًا", { tones }, 2, onSkip) else { Wide("استخدم موقعي", { tones }, 2, onLocation); Wide("ابحث عن مدينة", { tones }, 1, onSearch); Wide("تخطَّ وخمّن مدينتي", { tones }, 0, onSkip) }
             }
         }
     }
@@ -100,7 +100,7 @@ private fun Wide(text: String, tones: () -> Tones, weight: Int, onClick: () -> U
 /** Lies half see-through over the small phones at one side and turns to the one before, or to the [next]. */
 @Composable
 private fun Turn(next: Boolean, tones: () -> Tones, modifier: Modifier, onClick: () -> Unit) =
-    Box(modifier.zIndex(2f).padding(horizontal = 10.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = if (next) "Next" else "Previous" }.drawBehind {
+    Box(modifier.zIndex(2f).padding(horizontal = 10.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = if (next) "التالي" else "السابق" }.drawBehind {
         val t = tones(); drawCircle(t.dark, alpha = .5f); drawCircle(t.light, size.minDimension / 2 - .75.dp.toPx(), alpha = .34f, style = Stroke(1.5.dp.toPx()))
         val x = 3.4f.dp.toPx() * if (next) 1 else -1; val y = 7.dp.toPx(); val pen = 2.6f.dp.toPx(); val tip = Offset(center.x + x * 1.25f, center.y); for (s in intArrayOf(-1, 1)) drawLine(t.light, Offset(center.x - x * .85f, center.y + s * y), tip, pen, StrokeCap.Round)
     })
@@ -130,7 +130,7 @@ private fun Moves(tall: Dp, row: Boolean, tones: () -> Tones, playing: Boolean, 
                 Box(Modifier.zIndex(if (i == lit) 1f else 0f).graphicsLayer { val d = away(); val n = abs(d).coerceAtMost(1f); translationX = d * gap; scaleX = 1 - .22f * n; scaleY = scaleX; alpha = (if (row) 1 - abs(d) * 1.5f else 2 - abs(d) * 1.1f).coerceIn(0f, 1f) } // beside the buttons there is room for one
                     .drawBehind { val pen = 4.dp.toPx(); val r = CornerRadius(w * .115f + pen); for (k in 3 downTo 1) drawRoundRect(Color.Black.copy(alpha = .07f), Offset(-pen - k * 4.dp.toPx(), -pen), Size(size.width + 2 * pen + k * 8.dp.toPx(), size.height + 2 * pen + k * 6.dp.toPx()), CornerRadius(r.x + k * 4.dp.toPx()))
                         drawRoundRect(tones().let { it.mix(Color.Black, it.dark, .45f) }, Offset(-pen / 2, -pen / 2), Size(size.width + pen, size.height + pen), CornerRadius(r.x - pen / 2), style = Stroke(pen)) }
-                    .clearAndSetSemantics { if (i == lit) { contentDescription = "${p.title}. ${p.says}"; customActions = listOf(CustomAccessibilityAction("Next") { count++; true }, CustomAccessibilityAction("Previous") { count--; true }) } }) {
+                    .clearAndSetSemantics { if (i == lit) { contentDescription = "${p.title}. ${p.says}"; customActions = listOf(CustomAccessibilityAction("التالي") { count++; true }, CustomAccessibilityAction("السابق") { count--; true }) } }) {
                     CompositionLocalProvider(LocalGrey provides (p is GreyMini)) { MiniPhone(p, w, h) }
                     // Lies over the small phone, so that nothing in it can be pressed, and dims it while it waits.
                     Box(Modifier.matchParentSize().graphicsLayer { alpha = abs(away()).coerceAtMost(1f) * .38f }.drawBehind { drawRoundRect(tones().dark, cornerRadius = CornerRadius(w * .115f)) })

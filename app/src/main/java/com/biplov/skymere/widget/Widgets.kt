@@ -198,13 +198,13 @@ internal object Widgets {
     suspend fun rest() = lock.withLock { painter?.close(); painter = null }
 
     private fun face(c: Context, s: Store, id: Int, small: Boolean, p: Place?, settings: com.biplov.skymere.data.Settings, busy: Boolean, trouble: Trouble?): Face {
-        val units = settings.units(phoneUnits(c)); if (p == null) return Face(id, small, Place.NOWHERE.copy(name = "Choose a city"), Sample.greeting, 10, units, settings.grey, "Tap to start", null, emptyList(), false)
+        val units = settings.units(phoneUnits(c)); if (p == null) return Face(id, small, Place.NOWHERE.copy(name = "اختر مدينة"), Sample.greeting, 10, units, settings.grey, "اضغط للبدء", null, emptyList(), false)
         val now = clock(); val f = s.forecast(p.id); val today = f?.today(now); val scene = sceneOf(p, f, now, today, units.fahrenheit); val hour = (hours[id] ?: f?.local(now)?.hour ?: 12).coerceIn(0, scene.day.last)
-        val failed = when (trouble) { null -> null; Trouble.UNREACHABLE -> "No connection"; else -> "Try again later" }
-        if (f == null || today == null) return Face(id, small, p, scene, hour, units, settings.grey, if (busy) "Getting the weather" else failed ?: "No weather yet", null, emptyList(), busy)
+        val failed = when (trouble) { null -> null; Trouble.UNREACHABLE -> "لا يوجد اتصال"; else -> "حاول لاحقًا" }
+        if (f == null || today == null) return Face(id, small, p, scene, hour, units, settings.grey, if (busy) "جارٍ جلب الطقس" else failed ?: "لا بيانات بعد", null, emptyList(), busy)
         val r = f.reading(today, hour); val name = hourName(hour, units.clock24)
-        val feels = r.feels?.let { "feels ${units.temp(it)}\u00b0" }; val rain = r.chance?.let { "${if (scene.day.hours[hour].sky == Sky.SNOW) "snow" else "rain"} ${it.toInt()}%" }
-        return Face(id, small, p, scene, hour, units, settings.grey, scene.day.label(hour.toDouble(), units.clock24).removeSuffix(" pm").removeSuffix(" am"), failed ?: if (now - f.fetchedAt < 3 * HOUR_MS) null else ageText(f.fetchedAt, now), listOf(listOfNotNull(name, feels, rain), listOfNotNull(name, feels), listOf(name)).map { it.joinToString(", ") }, busy)
+        val feels = r.feels?.let { "الإحساس ${units.temp(it)}\u00b0" }; val rain = r.chance?.let { "${if (scene.day.hours[hour].sky == Sky.SNOW) "ثلج" else "مطر"} ${it.toInt()}%" }
+        return Face(id, small, p, scene, hour, units, settings.grey, scene.day.label(hour.toDouble(), units.clock24).removeSuffix(" م").removeSuffix(" ص"), failed ?: if (now - f.fetchedAt < 3 * HOUR_MS) null else ageText(f.fetchedAt, now), listOf(listOfNotNull(name, feels, rain), listOfNotNull(name, feels), listOf(name)).map { it.joinToString(", ") }, busy)
     }
 
     /** The sizes the launcher shows a widget in, one for each way of holding the phone. */

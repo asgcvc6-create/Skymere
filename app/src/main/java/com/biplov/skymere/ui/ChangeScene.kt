@@ -75,7 +75,7 @@ internal fun Tiles(scenes: List<ScenePlace>, at: Int, hour: Double, grey: Boolea
         for ((i, p) in scenes.withIndex()) {
             val on = i == at; val x = remember(p) { landmarkX(SMALL, p.seed, p.look) }
             Canvas(Modifier.weight(1f).then(if (low) Modifier.height(72.dp) else Modifier.aspectRatio(78f / 96)).clip(TILE).background(inks.dark).selectable(on, role = Role.RadioButton) { onPick(i) }
-                .semantics { contentDescription = "Scene ${i + 1} of ${scenes.size}" }.border(if (on) 3.dp else 1.dp, inks.light.copy(alpha = if (on) 1f else .2f), TILE)) { pictures.getOrNull(i)?.let { cut(it, x, 124f, .82f) } } // enough rows for the tallest landmark on a hill
+                .semantics { contentDescription = "المشهد ${i + 1} من ${scenes.size}" }.border(if (on) 3.dp else 1.dp, inks.light.copy(alpha = if (on) 1f else .2f), TILE)) { pictures.getOrNull(i)?.let { cut(it, x, 124f, .82f) } } // enough rows for the tallest landmark on a hill
         }
     }
 }
@@ -89,10 +89,10 @@ internal fun BoxScope.ChangeScene(scenes: List<ScenePlace>, at: Int, hour: Doubl
     val painter = rememberPainter()
     LowCard(inks, k, if (low) 14.dp else 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Say("Change scene", 20.sp, inks.light, Modifier.weight(1f).semantics { heading() }, strong = true); Say("${at + 1} of ${scenes.size}", 14.sp, inks.quiet, Modifier.clearAndSetSemantics {}) // the pictures say it themselves
-            if (low) Fill("Done", inks, Modifier.padding(start = 16.dp), onDone)
+            Say("تغيير المشهد", 20.sp, inks.light, Modifier.weight(1f).semantics { heading() }, strong = true); Say("${at + 1} من ${scenes.size}", 14.sp, inks.quiet, Modifier.clearAndSetSemantics {}) // the pictures say it themselves
+            if (low) Fill("تم", inks, Modifier.padding(start = 16.dp), onDone)
         }
         Tiles(scenes, at, hour, grey, inks, painter, Modifier.padding(top = 12.dp, bottom = if (low) 0.dp else 16.dp), low, onPick)
-        if (!low) Fill("Done", inks, Modifier.fillMaxWidth(), onDone)
+        if (!low) Fill("تم", inks, Modifier.fillMaxWidth(), onDone)
     }
 }

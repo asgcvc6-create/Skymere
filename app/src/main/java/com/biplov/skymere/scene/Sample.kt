@@ -31,16 +31,16 @@ object Sample {
     }
 
     val places = listOf(
-        ScenePlace("Arden Lake", 11, day(changeable, 5, 18, 6.0, 20.2)),
-        ScenePlace("Mumbai", 201, day(sunny, 21, 32, 7.13, 18.1), train = true),
-        ScenePlace("Delhi", 202, day(foggy, 8, 20, 7.18, 17.5)),
-        ScenePlace("Bangalore", 203, day(fair, 16, 27, 6.63, 18.0)),
-        ScenePlace("Kandy", 204, day(stormy, 19, 28, 6.33, 18.0)),
-        ScenePlace("Tokyo", 205, day(sunny, 3, 12, 6.8, 16.53)),
-        ScenePlace("Kawaguchiko", 206, day(snowy, -4, 3, 6.85, 16.58)),
-        ScenePlace("London", 207, day(rainy, 4, 9, 8.08, 15.92)),
-        ScenePlace("Paris", 208, day(sunny, 2, 9, 8.72, 16.97)),
-        ScenePlace("New York", 209, day(snowy, -12, -3, 7.3, 16.55)),
+        ScenePlace("بحيرة أردن", 11, day(changeable, 5, 18, 6.0, 20.2)),
+        ScenePlace("مومباي", 201, day(sunny, 21, 32, 7.13, 18.1), train = true),
+        ScenePlace("دلهي", 202, day(foggy, 8, 20, 7.18, 17.5)),
+        ScenePlace("بنغالور", 203, day(fair, 16, 27, 6.63, 18.0)),
+        ScenePlace("كاندي", 204, day(stormy, 19, 28, 6.33, 18.0)),
+        ScenePlace("طوكيو", 205, day(sunny, 3, 12, 6.8, 16.53)),
+        ScenePlace("كاواغوتشيكو", 206, day(snowy, -4, 3, 6.85, 16.58)),
+        ScenePlace("لندن", 207, day(rainy, 4, 9, 8.08, 15.92)),
+        ScenePlace("باريس", 208, day(sunny, 2, 9, 8.72, 16.97)),
+        ScenePlace("نيويورك", 209, day(snowy, -12, -3, 7.3, 16.55)),
     )
     /** The lake that greets someone new. It has no weather of its own, so it shows no bars and no temperature. */
     val greeting = ScenePlace("Skymere", places[0].seed, day(fair, 0, 0, 6.6, 18.2), known = false)

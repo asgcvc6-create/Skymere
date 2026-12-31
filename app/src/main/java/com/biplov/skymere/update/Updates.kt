@@ -80,7 +80,7 @@ class Updates(memory: File, private val shelf: File, private val installed: Stri
                 val a = withContext(io) { web.read(latest) }
                 when (a.code) { 200 -> a.text to Release.of(a.text); 404 -> null to null; 403, 429 -> throw Busy(); else -> throw IOException("Answer ${a.code}") }
                     .let { (text, r) -> val at = clock(); remember { it.copy(checkedAt = at, release = text, skipped = if (asked) null else it.skipped) }; if (r != null && isNew(r)) (if (r.version == known.skipped) State.Idle else State.Found(r)) else State.Newest }
-            } catch (e: Busy) { State.Failed("GitHub is busy. Try again later.") } catch (e: IOException) { State.Failed("Can't reach GitHub.") } catch (e: JSONException) { State.Failed("Couldn't check. Try again later.") }
+            } catch (e: Busy) { State.Failed("GitHub مشغول. حاول لاحقًا.") } catch (e: IOException) { State.Failed("تعذّر الاتصال بـ GitHub.") } catch (e: JSONException) { State.Failed("تعذّر التحقق. حاول لاحقًا.") }
             if (!asked) { delay(SHOWN - (clock() - since).coerceIn(0, SHOWN)); quietly = false } // long enough to be read
             state = if (before is State.Found && after is State.Failed) State.Found(before.release, if (asked) after.says else before.says) else if (asked || after is State.Found && after.release.version != known.skipped) after else if (after is State.Failed) before else State.Idle
         }
@@ -93,8 +93,8 @@ class Updates(memory: File, private val shelf: File, private val installed: Stri
         job = viewModelScope.launch {
             state = try { withContext(io) { val file = File(shelf, name(r)); get(r, file); State.Ready(r, file) } }
             catch (e: CancellationException) { throw e }
-            catch (e: Unsafe) { State.Found(r, "The download did not pass its safety check, so it was deleted.") }
-            catch (e: IOException) { State.Found(r, "The download stopped. Check your connection and try again.") }
+            catch (e: Unsafe) { State.Found(r, "لم يجتز الملف فحص الأمان فحُذف.") }
+            catch (e: IOException) { State.Found(r, "توقف التنزيل. تحقق من الاتصال وأعد المحاولة.") }
         }
     }
     private class Unsafe : Exception()
@@ -115,7 +115,7 @@ class Updates(memory: File, private val shelf: File, private val installed: Stri
         return d.digest().joinToString("") { "%02x".format(it) } }
 
     /** Whether the download is still there. Android may clear it away when space runs short, and then it has to be fetched again. */
-    fun whole(): Boolean { val s = state as? State.Ready ?: return false; if (s.file.exists()) return true; state = State.Found(s.release, "Android has cleared the download away. Please get it again."); return false }
+    fun whole(): Boolean { val s = state as? State.Ready ?: return false; if (s.file.exists()) return true; state = State.Found(s.release, "حذف أندرويد الملف المنزَّل. نزّله من جديد."); return false }
     fun stop() { val r = (state as? State.Loading)?.release ?: return; job?.cancel(); state = State.Found(r) }
     /** Says no more about this version, unless the user asks again. */
     fun skip() { val r = (state as? State.Found)?.release ?: return; state = State.Idle; remember { it.copy(skipped = r.version) } }

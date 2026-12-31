@@ -90,13 +90,13 @@ internal abstract class Mini(val title: String, val says: String, protected val 
     }
 }
 
-internal class DayMini : Mini("Drag across the day", "Hold the chart and slide. The sky follows.", Sample.places[1], 17.5) {
+internal class DayMini : Mini("اسحب عبر ساعات اليوم", "المس المخطط واسحب، فتتبعك السماء.", Sample.places[1], 17.5) {
     override suspend fun play(scope: CoroutineScope) { delay(700); drag(6.0 to 2700, 21.0 to 3600, 17.5 to 1300); delay(1100) }
 }
 
-internal class WeekMini(private val lifts: (SceneMotion) -> Lift) : Mini("Swipe up for the week", "Seven days and every detail are below.", Sample.places[8].on(Sample.week[SAT].first), 14.0) {
+internal class WeekMini(private val lifts: (SceneMotion) -> Lift) : Mini("اسحب لأعلى لرؤية الأسبوع", "الأيام السبعة وكل التفاصيل في الأسفل.", Sample.places[8].on(Sample.week[SAT].first), 14.0) {
     private var lift by mutableStateOf(lifts(motion)); private var chosen by mutableIntStateOf(SAT)
-    private val days = Sample.week.mapIndexed { i, (day, chance) -> val d = FRIDAY.plusDays(i - 1L); val name = if (i == 0) "Today" else d.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase); Ahead(i, d, name.take(if (i == 0) 5 else 3), name, day, chance) }
+    private val days = Sample.week.mapIndexed { i, (day, chance) -> val d = FRIDAY.plusDays(i - 1L); val name = if (i == 0) "اليوم" else d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("ar")); Ahead(i, d, name, name, day, chance) }
     override fun rest() { super.rest(); chosen = SAT; lift = lifts(motion) }
     private fun choose(i: Int) { chosen = i; motion.update(home.on(days[i].day)) }
     override suspend fun play(scope: CoroutineScope) {
@@ -109,12 +109,12 @@ internal class WeekMini(private val lifts: (SceneMotion) -> Lift) : Mini("Swipe 
     @Composable override fun Over(l: SceneLayout) {
         val travel = (l.h - l.strip) * l.cell; SideEffect { lift.travel = travel.toFloat() }; val a = days[chosen]
         val details = remember(chosen) { tiles(Reading(0, a.day.hours[14].temp.toDouble(), a.day.hours[14].temp - 3.0, 78.0, (a.chance ?: 0).toDouble(), 1.0, if (a.chance == 0) 0.0 else 13.6, 9000.0, 16.0, 315.0, 43.0, 1.0, 8.72, 16.97), null, 14, a.day, Units(), false) }
-        if (lift.there) WeekPage(days, chosen, "${a.name} at 2 pm", details, { tones }, lift, false, PaddingValues(), Modifier.fillMaxWidth().height(with(LocalDensity.current) { travel.toDp() }).graphicsLayer { translationY = l.h * l.cell - lift.at * travel }) {}
+        if (lift.there) WeekPage(days, chosen, "${a.name}، الساعة 2 م", details, { tones }, lift, false, PaddingValues(), Modifier.fillMaxWidth().height(with(LocalDensity.current) { travel.toDp() }).graphicsLayer { translationY = l.h * l.cell - lift.at * travel }) {}
     }
     private companion object { const val SAT = 2; val FRIDAY: LocalDate = LocalDate.of(2027, 1, 1) }
 }
 
-internal class CityMini : Mini("Tap the name for cities", "Search, switch, or let it find you.", Sample.places[5], 17.0) {
+internal class CityMini : Mini("اضغط الاسم لعرض المدن", "ابحث أو بدّل أو دعه يحدد موقعك.", Sample.places[5], 17.0) {
     private var here by mutableStateOf(home); private val cities = listOf(9, 1, 5, 8).map { Sample.places[it] }
     override fun rest() { super.rest(); veil = 1f; here = home }
     private suspend fun turn(open: Boolean) { val from = veil; run(260) { veil = from + ((if (open) 1 else 0) - from) * it } }
@@ -132,16 +132,16 @@ internal class CityMini : Mini("Tap the name for cities", "Search, switch, or le
             @Composable fun line(sign: Sign?, words: String, more: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(33.dp)) { if (sign != null) Line(sign, inks.light) }; Say(words, 17.sp, inks.light, Modifier.weight(1f)); more() }
             @Composable fun rule() = Box(Modifier.padding(horizontal = 12.dp, vertical = 7.dp).fillMaxWidth().height(1.dp).background(inks.light.copy(alpha = .18f)))
-            line(Sign.SEARCH, "Search"); rule()
+            line(Sign.SEARCH, "بحث"); rule()
             for (p in cities) { val now = p.day.hours[17]; Box(Modifier.clip(RoundedCornerShape(16.dp)).background(if (p === here) inks.mix(inks.light, inks.dark, .13f) else inks.dark)) {
                 line(if (p === here) Sign.TICK else null, p.name) { Pixels(weatherIcon(now.sky, 17 > p.day.sunset), inks.light, inks.soft); Say("${now.temp}°", 17.sp, inks.light, Modifier.padding(start = 10.dp), strong = true) } } }
-            rule(); line(Sign.PIN, "City I'm in")
+            rule(); line(Sign.PIN, "مدينتي الحالية")
         }
     }
 }
 
 /** The scene as the live wallpaper: the day goes by behind a home screen, and its pages turn over it. In an app that is black and white itself it is [grey] throughout. */
-internal class WallpaperMini(private val grey: Boolean = false) : Mini("Keep it on your home screen", "Set the scene as your live wallpaper.", Sample.harbour, 16.0) {
+internal class WallpaperMini(private val grey: Boolean = false) : Mini("أبقِه على شاشتك الرئيسية", "اجعل المشهد خلفية متحركة.", Sample.harbour, 16.0) {
     private var page by mutableFloatStateOf(0f)
     override val bare get() = true
     override fun rest() { super.rest(); page = 0f; motion.grey = grey }
@@ -157,7 +157,7 @@ internal class WallpaperMini(private val grey: Boolean = false) : Mini("Keep it 
         val ten by remember { derivedStateOf { (hour.coerceIn(0f, 23.9f) * 6 + .01f).toInt() } }; val inks = tones; val edge = Shadow(inks.dark.copy(alpha = .7f), blurRadius = with(LocalDensity.current) { 8.dp.toPx() })
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.align(Alignment.TopCenter).padding(top = 58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText("Friday, January 1", style = TextStyle(inks.light, 19.sp, FontWeight.Medium, fontFamily = Sans, shadow = edge), maxLines = 1)
+                BasicText("الجمعة، 1 يناير", style = TextStyle(inks.light, 19.sp, FontWeight.Medium, fontFamily = Sans, shadow = edge), maxLines = 1)
                 BasicText("${(ten / 6 + 11) % 12 + 1}:${ten % 6}0", style = TextStyle(inks.light, 72.sp, FontWeight.Medium, fontFamily = Sans, shadow = edge, lineHeight = 80.sp), maxLines = 1)
             }
             for (i in 0..1) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 218.dp).fillMaxWidth().graphicsLayer { translationX = (i - page) * size.width }, Arrangement.SpaceEvenly) { for (a in (if (i == 0) listOf(Thing.CALENDAR, Thing.PHOTOS, Thing.MUSIC, Thing.CLOCK) else listOf(Thing.MUSIC, Thing.CAMERA, Thing.GLOBE, Thing.PHOTOS))) Icon(a, inks) }
@@ -186,7 +186,7 @@ internal class WallpaperMini(private val grey: Boolean = false) : Mini("Keep it 
     }
 }
 
-internal class GreyMini : Mini("Go black and white", "It's the first switch in the settings.", Sample.places[6].on(Sample.clear), 16.0) {
+internal class GreyMini : Mini("جرّب الأبيض والأسود", "إنه أول مفتاح في الإعدادات.", Sample.places[6].on(Sample.clear), 16.0) {
     private var page by mutableFloatStateOf(0f); private var on by mutableStateOf(true)
     override fun rest() { super.rest(); page = 0f; on = true; motion.grey = true }
     init { motion.grey = true }
@@ -200,12 +200,12 @@ internal class GreyMini : Mini("Go black and white", "It's the first switch in t
         if (page == 0f) return
         val k by animateFloatAsState(if (on) 1f else 0f, tween(320), label = "grey"); val own = remember { Inks4(motion.palette(false)) }; val greys = remember { Inks4(motion.palette(true)) }; val inks = own.to(greys, k)
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = page; translationY = (1 - page) * 56.dp.toPx() }.background(inks.dark).padding(start = 16.dp, end = 16.dp, top = 38.dp)) {
-            Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.BACK, inks.light, Modifier.padding(end = 10.dp), width = 24.dp); Say("Settings", 24.sp, inks.light, strong = true) }
-            Label("Look", inks); Card(inks) { Flip(GREY, GREY_SAYS, on, inks) {} }
-            Label("Units", inks); Card(inks) {
-                Choice("Temperature", listOf(Option(false, "°C", ""), Option(true, "°F", "")), false, inks) {}; Divide(inks)
-                Choice("Clock", listOf(Option(false, "12 h", ""), Option(true, "24 h", "")), false, inks) {}; Divide(inks)
-                Choice("Rain", listOf(Option(false, "mm", ""), Option(true, "in", "")), false, inks) {}
+            Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.BACK, inks.light, Modifier.padding(end = 10.dp), width = 24.dp); Say("الإعدادات", 24.sp, inks.light, strong = true) }
+            Label("المظهر", inks); Card(inks) { Flip(GREY, GREY_SAYS, on, inks) {} }
+            Label("الوحدات", inks); Card(inks) {
+                Choice("درجة الحرارة", listOf(Option(false, "°C", ""), Option(true, "°F", "")), false, inks) {}; Divide(inks)
+                Choice("الساعة", listOf(Option(false, "12 س", ""), Option(true, "24 س", "")), false, inks) {}; Divide(inks)
+                Choice("المطر", listOf(Option(false, "مم", ""), Option(true, "بوصة", "")), false, inks) {}
             }
         }
     }
@@ -215,7 +215,7 @@ internal class GreyMini : Mini("Go black and white", "It's the first switch in t
 @Composable
 internal fun MiniPhone(p: Mini, w: Int, h: Int, modifier: Modifier = Modifier) {
     val real = LocalDensity.current; val small = Density(w / WIDTH, 1f)
-    val measurer = rememberTextMeasurer(); val name = remember(p, w) { maxOf(measurer.measure(p.motion.place.name, NameStyle, maxLines = 1, density = small).size.width + with(small) { HEAD.roundToPx() }, measurer.measure("Sunset 6:06 pm", TextStyle(fontSize = 17.sp, fontFamily = Sans), maxLines = 1, density = small).size.width) }
+    val measurer = rememberTextMeasurer(); val name = remember(p, w) { maxOf(measurer.measure(p.motion.place.name, NameStyle, maxLines = 1, density = small).size.width + with(small) { HEAD.roundToPx() }, measurer.measure("الغروب 6:06 م", TextStyle(fontSize = 17.sp, fontFamily = Sans), maxLines = 1, density = small).size.width) }
     val l = remember(p, w, h, name) { Insets(top = (30 * small.density).roundToInt()).let { if (p.bare) SceneLayout.wallpaper(w, h, small.density, it) else SceneLayout.of(w, h, small.density, it, name).let { l ->
         // On a very small phone the temperature shrinks further, until it stands clear of the name.
         val room = l.digitsRight - l.nameX - ceil(name / l.cell.toFloat()).toInt() - 8; val most = Digits.room(p.motion.day); if (most * l.digitScale <= room) l else (room / most.toDouble()).coerceAtLeast(.25).let { l.copy(digitScale = it, digitsLeft = l.digitsRight - (most * it).toInt()) } } } }
@@ -228,7 +228,7 @@ internal fun MiniPhone(p: Mini, w: Int, h: Int, modifier: Modifier = Modifier) {
             Canvas(Modifier.fillMaxSize()) { drawRect(p.tones.dark); p.picture?.let { drawImage(it.bitmap.asImageBitmap(), dstOffset = IntOffset(0, -it.lift * l.cell), dstSize = IntSize(l.w * l.cell, l.h * l.cell), filterQuality = FilterQuality.None) } }
             // The words that belong to the bars leave with them.
             if (p.motion.place.known) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - (p.motion.rise * 2.5f).coerceAtMost(1f) }) {
-                for (n in intArrayOf(0, 6, 12, 18)) Words(if (n == 0) "12 am" else hourName(n, false), 13.sp, Modifier.offset { cells(l.barX(n.toDouble()).toInt() - 3, l.barBase + 4) }) { p.tones.soft }
+                for (n in intArrayOf(0, 6, 12, 18)) Words(if (n == 0) "12 ص" else hourName(n, false), 13.sp, Modifier.offset { cells(l.barX(n.toDouble()).toInt() - 3, l.barBase + 4) }) { p.tones.soft }
                 Box(Modifier.offset { IntOffset((l.barX(p.hour.toDouble()) * l.cell).roundToInt() - 40.dp.roundToPx(), (l.barBase - 32) * l.cell - 23.sp.roundToPx()) }.width(80.dp), Alignment.Center) { Words(hourName(p.hour.roundToInt().coerceIn(0, 24), false), 17.sp, weight = FontWeight.Medium) { p.tones.light } }
             }
         }

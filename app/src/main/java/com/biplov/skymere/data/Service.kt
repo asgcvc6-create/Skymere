@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Why there is no new weather. */
-enum class Trouble(val says: String) { UNREACHABLE("Can't reach the weather service"), BUSY("The weather service is busy"), FAULT("The weather service has a problem") }
+enum class Trouble(val says: String) { UNREACHABLE("تعذّر الاتصال بخدمة الطقس"), BUSY("خدمة الطقس مشغولة"), FAULT("توجد مشكلة في خدمة الطقس") }
 class ServiceException(val trouble: Trouble, cause: Throwable? = null) : IOException(trouble.says, cause)
 
 /** A place known only by its position, with a number of its own below zero. Rounded to about a kilometre. */
@@ -30,8 +30,13 @@ class Service(private val get: (String) -> String = ::download) {
     /** Air quality comes from a service of its own and may fail on its own. */
     fun air(p: Place): String = get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${number(p.lat)}&longitude=${number(p.lon)}&hourly=us_aqi&timezone=auto&forecast_days=7&timeformat=unixtime")
     fun search(typed: String): List<Place> {
-        val text = get("https://geocoding-api.open-meteo.com/v1/search?name=${URLEncoder.encode(typed.trim(), "UTF-8")}&count=12&language=en&format=json")
-        val found = try { Place.fromSearch(text) } catch (e: org.json.JSONException) { throw ServiceException(Trouble.FAULT, e) }
+        fun ask(language: String): List<Place> {
+            val text = get("https://geocoding-api.open-meteo.com/v1/search?name=${URLEncoder.encode(typed.trim(), "UTF-8")}&count=12&language=$language&format=json")
+            return try { Place.fromSearch(text) } catch (e: org.json.JSONException) { throw ServiceException(Trouble.FAULT, e) }
+        }
+        // Arabic names are shown; the English region and country are kept, since the artwork is chosen by them.
+        val arabic = ask("ar"); val english = ask("en"); val shown = arabic.associateBy { it.id }
+        val found = english.map { e -> shown[e.id]?.let { a -> e.copy(name = a.name, shownWhere = a.where) } ?: e } + arabic.filter { a -> english.none { it.id == a.id } }.map { it.copy(shownWhere = it.where) }
         val famous = Place.famous(typed); val ids = famous.map { it.id }.toSet()
         return famous + found.filter { it.id !in ids }
     }

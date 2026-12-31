@@ -55,7 +55,7 @@ internal object WeatherNotice {
         if (rain) wake(c, rain(c, store, p, f, o.next, units, now))
     }
     private fun stay(c: Context, o: Outlook, f: Forecast, now: Long): Notification {
-        manager(c).createNotificationChannel(NotificationChannel(DAILY, "Weather", NotificationManager.IMPORTANCE_MIN).apply { description = "The weather now and the next rain, without a sound"; setShowBadge(false) })
+        manager(c).createNotificationChannel(NotificationChannel(DAILY, "الطقس", NotificationManager.IMPORTANCE_MIN).apply { description = "الطقس الآن والمطر القادم، دون صوت"; setShowBadge(false) })
         return Notification.Builder(c, DAILY).setSmallIcon(sign(weatherIcon(o.sky, o.night))).setColor(BLUE).setContentTitle(o.title).setContentText(o.line).setStyle(Notification.BigTextStyle().bigText(o.more))
             .setSubText(if (now - f.fetchedAt < 3 * HOUR) null else ageText(f.fetchedAt, now)).setVisibility(Notification.VISIBILITY_SECRET).setOnlyAlertOnce(true).setShowWhen(false).setLocalOnly(true).setContentIntent(app(c)).setDeleteIntent(call(c, AWAY)).build()
     }
@@ -65,8 +65,8 @@ internal object WeatherNotice {
         val told = store.told(); if (told.city == p.id && s.from < told.until + 2 * HOUR) return null // still the same rain
         val due = awake(maxOf(s.from - HOUR, now, if (told.at <= now) told.at + 3 * HOUR else 0)); // and not one alert after the other
         if (due >= s.from) return null; if (due > now) return due
-        manager(c).createNotificationChannel(NotificationChannel(RAIN, "Precipitation alerts", NotificationManager.IMPORTANCE_HIGH).apply { description = "One alert when rain or snow is arriving soon" })
-        val end = s.until ?: (now + 24 * HOUR); val (title, text) = alert(p, f, s, units); val art = weatherIcon(when (s.kind) { "Snow" -> Sky.SNOW; "Rain" -> Sky.RAIN; else -> Sky.STORM }, false)
+        manager(c).createNotificationChannel(NotificationChannel(RAIN, "تنبيهات الهطول", NotificationManager.IMPORTANCE_HIGH).apply { description = "تنبيه واحد عند اقتراب المطر أو الثلج" })
+        val end = s.until ?: (now + 24 * HOUR); val (title, text) = alert(p, f, s, units); val art = weatherIcon(when (s.kind) { "ثلوج" -> Sky.SNOW; "أمطار" -> Sky.RAIN; else -> Sky.STORM }, false)
         manager(c).notify(RAIN_ID, Notification.Builder(c, RAIN).setSmallIcon(sign(art)).setLargeIcon(Icon.createWithBitmap(draw(art, 12, 0xFFFFF6DA.toInt(), 0xFF9AD6D8.toInt(), BLUE))).setColor(BLUE).setContentTitle(title).setContentText(text)
             .setAutoCancel(true).setTimeoutAfter(end - now).setContentIntent(app(c)).build())
         store.save(told.copy(city = p.id, at = now, until = end)); return null

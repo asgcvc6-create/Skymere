@@ -46,10 +46,10 @@ data class Tones(val dark: Color, val mid: Color, val soft: Color, val light: Co
 class Ahead(val at: Int, val date: LocalDate, val name: String, val full: String, val day: Day, val chance: Int?) {
     companion object {
         fun of(f: Forecast, now: Long, fahrenheit: Boolean = false) = f.ahead(now).mapIndexed { n, i -> val d = f.date(i); val w = d.dayOfWeek
-            Ahead(i, d, if (n == 0) "Today" else w.getDisplayName(NameLength.SHORT, Locale.ENGLISH), if (n == 0) "Today" else w.getDisplayName(NameLength.FULL, Locale.ENGLISH), f.day(i, fahrenheit)!!, f.chance(i)) }
+            Ahead(i, d, if (n == 0) "اليوم" else w.getDisplayName(NameLength.SHORT, Locale.forLanguageTag("ar")), if (n == 0) "اليوم" else w.getDisplayName(NameLength.FULL, Locale.forLanguageTag("ar")), f.day(i, fahrenheit)!!, f.chance(i)) }
     }
 }
-private fun say(s: Sky) = when (s) { Sky.CLEAR -> "sunny"; Sky.PARTLY_CLOUDY -> "partly cloudy"; Sky.CLOUDY -> "cloudy"; Sky.RAIN -> "rain"; Sky.STORM -> "thunderstorms"; Sky.SNOW -> "snow"; Sky.FOG -> "fog"; Sky.WIND -> "windy" }
+private fun say(s: Sky) = when (s) { Sky.CLEAR -> "مشمس"; Sky.PARTLY_CLOUDY -> "غائم جزئيًا"; Sky.CLOUDY -> "غائم"; Sky.RAIN -> "ممطر"; Sky.STORM -> "عواصف رعدية"; Sky.SNOW -> "مثلج"; Sky.FOG -> "ضباب"; Sky.WIND -> "عاصف" }
 
 private val EDGE = 12.dp
 private val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal)
@@ -82,7 +82,7 @@ private fun Heading(text: String, tones: () -> Tones) = Words(text, 17.sp, Modif
 
 @Composable
 private fun Days(days: List<Ahead>, chosen: Int, tones: () -> Tones, onDay: (Int) -> Unit) {
-    Heading(if (days.size > 1) "Next ${days.size} days" else "Today", tones)
+    Heading(if (days.size > 1) "الأيام القادمة" else "اليوم", tones)
     val low = days.minOf { it.day.lowest }; val high = maxOf(days.maxOf { it.day.high }, low + 1)
     // Seven columns of numbers stop growing where they would no longer fit side by side.
     val d = LocalDensity.current; val scale = d.fontScale.coerceAtMost(1.45f); val big = scale > 1.2f
@@ -91,10 +91,10 @@ private fun Days(days: List<Ahead>, chosen: Int, tones: () -> Tones, onDay: (Int
         for ((n, a) in days.withIndex()) key(a.date) {
             val on = n == chosen; val wet = a.chance?.takeIf { it > 4 }
             Box(Modifier.fillMaxWidth().heightIn(min = 50.dp).drawBehind { if (on) tones().let { drawRoundRect(it.mix(it.light, it.dark, .13f), cornerRadius = CornerRadius(16.dp.toPx())) } }
-                .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Show this day", role = Role.Button) { onDay(n) }.semantics { selected = on }, Alignment.Center) {
+                .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "عرض هذا اليوم", role = Role.Button) { onDay(n) }.semantics { selected = on }, Alignment.Center) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clearAndSetSemantics {
-                    contentDescription = "${a.full}, ${say(a.day.mostly)}, ${wet?.let { "$it percent chance of ${if (a.day.mostly == Sky.SNOW) "snow" else "rain"}, " } ?: ""}low ${a.day.lowest}, high ${a.day.high}" }, verticalAlignment = Alignment.CenterVertically) {
-                    Words(a.name, 17.sp, Modifier.cell(62f)) { tones().light }
+                    contentDescription = "${a.full}، ${say(a.day.mostly)}، ${wet?.let { "احتمال ${if (a.day.mostly == Sky.SNOW) "الثلج" else "المطر"} $it بالمئة، " } ?: ""}الصغرى ${a.day.lowest}، العظمى ${a.day.high}" }, verticalAlignment = Alignment.CenterVertically) {
+                    Words(a.name, 17.sp, Modifier.cell(66f)) { tones().light }
                     Box(Modifier.width(34.dp)) { Pixels(weatherIcon(a.day.mostly, false), { tones().light }, { tones().soft }) }
                     Words(wet?.let { "$it%" } ?: "", 15.sp, Modifier.cell(46f)) { tones().soft }
                     if (big) Spacer(Modifier.weight(1f))

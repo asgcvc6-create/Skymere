@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 /** Where a city can be asked for. */
 private const val WISH = "$HOME/issues/new?template=city_request.yml"
 private const val EVENING = 18.1
-private val TITLE get() = "What's new in ${BuildConfig.VERSION_NAME}"
+private val TITLE get() = "ما الجديد في ${BuildConfig.VERSION_NAME}"
 
 /**
  * What the versions in [told] have brought, for people who had an older one: only what came after it. It covers the scene; [shown] runs from 0 to 1 while it comes.
@@ -96,54 +96,54 @@ internal fun WhatsNew(model: WeatherModel, inks: Inks4, told: List<News>, scenes
                 Wide(wide, inks, Modifier.fillMaxWidth().height(200.dp))
                 Words {
                     val city = model.current?.name.takeIf { scenes.isNotEmpty() }
-                    Row { Title("Four scenes for ${city ?: "every city"}", inks, Modifier.weight(1f).alignByBaseline()); if (city != null) Say("${at + 1} of ${scenes.size}", 14.sp, inks.quiet, Modifier.padding(start = 12.dp).alignByBaseline().clearAndSetSemantics {}) }
-                    Say(if (city != null) "Every city now has four. Pick one here, or later from the city's name. Your widgets and wallpaper follow." else "Tap a city's name, then \"Change scene\". Your widgets and wallpaper follow.", 16.sp, inks.quiet)
+                    Row { Title("أربعة مشاهد لـ ${city ?: "كل مدينة"}", inks, Modifier.weight(1f).alignByBaseline()); if (city != null) Say("${at + 1} من ${scenes.size}", 14.sp, inks.quiet, Modifier.padding(start = 12.dp).alignByBaseline().clearAndSetSemantics {}) }
+                    Say(if (city != null) "لكل مدينة الآن أربعة مشاهد. اختر أحدها هنا، أو لاحقًا من اسم المدينة. تتبعك الأدوات والخلفية." else "اضغط اسم المدينة ثم \"تغيير المشهد\". تتبعك الأدوات والخلفية.", 16.sp, inks.quiet)
                     if (city != null) Tiles(scenes, at, hour, grey, inks, painter, Modifier.padding(top = 16.dp).widthIn(max = 420.dp)) { if (open) model.showScene(it) }
                 }
             }
             if (tells(2)) Part(inks) {
-                val phones = @Composable { m: Modifier -> Row(m.clearAndSetSemantics { contentDescription = "The lock screen without the temperature" + if (numbers) ", and the home screen with it" else "" }, Arrangement.spacedBy(10.dp)) {
-                    for ((s, name) in listOf(lock to "Lock screen", home to "Home screen")) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val phones = @Composable { m: Modifier -> Row(m.clearAndSetSemantics { contentDescription = "شاشة القفل دون درجة الحرارة" + if (numbers) "، والشاشة الرئيسية معها" else "" }, Arrangement.spacedBy(10.dp)) {
+                    for ((s, name) in listOf(lock to "شاشة القفل", home to "الشاشة الرئيسية")) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Front(s, s === lock, model.units.clock24); Say(name, 14.sp, inks.quiet, Modifier.padding(top = 6.dp)) } } }
                 val words = @Composable { m: Modifier -> Column(m) {
                     if (first) {
-                        Title("Live wallpaper", inks); Say("The scene can now live behind your home screen, in color or black and white. It can show the temperature there too, while your lock screen stays clear.", 16.sp, inks.quiet)
+                        Title("خلفية متحركة", inks); Say("يمكن للمشهد الآن أن يعيش خلف شاشتك الرئيسية، بالألوان أو بالأبيض والأسود، ويعرض درجة الحرارة هناك بينما تبقى شاشة القفل خالية.", 16.sp, inks.quiet)
                     } else {
-                        Title("Temperature on your wallpaper", inks); Say("Shown on the home screen, never on the lock screen.", 16.sp, inks.quiet); Spacer(Modifier.height(6.dp))
-                        Flip("Temperature", "On the home screen only", degrees, inks, 0.dp) { degrees = it; Wallpapers.degrees(context, it) }
+                        Title("درجة الحرارة على خلفيتك", inks); Say("تظهر على الشاشة الرئيسية، لا على شاشة القفل.", 16.sp, inks.quiet); Spacer(Modifier.height(6.dp))
+                        Flip("درجة الحرارة", "على الشاشة الرئيسية فقط", degrees, inks, 0.dp) { degrees = it; Wallpapers.degrees(context, it) }
                     }
-                    if (first || !used) Fill("Set wallpaper", inks, Modifier.padding(top = if (first) 16.dp else 8.dp)) { WallpaperSetup.open(context) }
+                    if (first || !used) Fill("تعيين الخلفية", inks, Modifier.padding(top = if (first) 16.dp else 8.dp)) { WallpaperSetup.open(context) }
                 } }
                 if (side) Row(Modifier.padding(24.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) { phones(Modifier.weight(1f)); words(Modifier.weight(1f)) }
                 else { phones(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)); words(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = if (first || !used) 22.dp else 10.dp)) }
             }
             if (first) Part(inks) {
                 Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)) { Alert(model, inks) }
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp)) { Title("Rain and snow alerts", inks); Say("One notification when rain or snow is arriving soon. Today's weather can also wait silently among your notifications.", 16.sp, inks.quiet) }
-                Asked("Precipitation alerts", "You can change this in the settings", model.settings.rain, WeatherNotice.RAIN, model, inks, 20.dp) { model.choose(model.settings.copy(rain = it)) }
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp)) { Title("تنبيهات المطر والثلج", inks); Say("إشعار واحد عند اقتراب المطر أو الثلج. ويمكن أيضًا أن ينتظرك طقس اليوم بصمت بين إشعاراتك.", 16.sp, inks.quiet) }
+                Asked("تنبيهات الهطول", "يمكنك تغيير هذا من الإعدادات", model.settings.rain, WeatherNotice.RAIN, model, inks, 20.dp) { model.choose(model.settings.copy(rain = it)) }
                 Spacer(Modifier.height(8.dp))
             }
             if (tells(2)) Part(inks) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp).clearAndSetSemantics {}, Arrangement.spacedBy(8.dp)) { for (m in marks) Mark(m, inks) }
                 Words {
-                    Title("More variety for towns", inks)
-                    Say(if (first) "Many more cities have artwork of their own. Everywhere else, there are now stations, markets, old bridges and big wheels." else "Sixteen new landmarks. Swipe to see some of them. Cities already in your list keep the scene they have.", 16.sp, inks.quiet)
-                    Spacer(Modifier.height(12.dp)); Say("Want artwork made for your city? Drop a comment on GitHub.", 16.sp, inks.light)
-                    Press("Ask for your city", inks, Modifier.padding(top = 16.dp)) { context.web(WISH) }
+                    Title("تنوّع أكبر للبلدات", inks)
+                    Say(if (first) "صار لمدن أكثر بكثير رسومها الخاصة، وفي بقية الأماكن محطات وأسواق وجسور قديمة وعجلات دوّارة." else "ستة عشر معلمًا جديدًا. اسحب لترى بعضها. وتحتفظ مدن قائمتك بمشاهدها.", 16.sp, inks.quiet)
+                    Spacer(Modifier.height(12.dp)); Say("تريد رسمًا خاصًا بمدينتك؟ اترك تعليقًا على GitHub.", 16.sp, inks.light)
+                    Press("اطلب رسمًا لمدينتك", inks, Modifier.padding(top = 16.dp)) { context.web(WISH) }
                 }
             }
-            if (told.any { !it.page }) Part(inks) { Words { Title("Fixes and improvements", inks); Lines(told, inks, Modifier.padding(top = 8.dp)) } }
+            if (told.any { !it.page }) Part(inks) { Words { Title("إصلاحات وتحسينات", inks); Lines(told, inks, Modifier.padding(top = 8.dp)) } }
             Spacer(Modifier.height(60.dp))
         }
         // Stays in reach however long the page is.
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(inks.dark).pointerInput(Unit) { detectTapGestures {} }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) { Fill("Got it", inks, Modifier.widthIn(max = 640.dp).fillMaxWidth(), onClose) }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(inks.dark).pointerInput(Unit) { detectTapGestures {} }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) { Fill("حسنًا", inks, Modifier.widthIn(max = 640.dp).fillMaxWidth(), onClose) }
     }
 }
 
 /** The few lines of versions that only put things right, on a card over the scene. */
 @Composable
 internal fun BoxScope.Fixes(told: List<News>, inks: Inks4, k: () -> Float, onDone: () -> Unit) = LowCard(inks, k) {
-    Say(TITLE, 20.sp, inks.light, Modifier.semantics { heading() }, strong = true); Lines(told, inks, Modifier.padding(top = 12.dp, bottom = 18.dp)); Fill("Got it", inks, Modifier.fillMaxWidth(), onDone)
+    Say(TITLE, 20.sp, inks.light, Modifier.semantics { heading() }, strong = true); Lines(told, inks, Modifier.padding(top = 12.dp, bottom = 18.dp)); Fill("حسنًا", inks, Modifier.fillMaxWidth(), onDone)
 }
 /** The newest comes first. */
 @Composable
@@ -163,8 +163,8 @@ private fun Alert(model: WeatherModel, inks: Inks4) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(paper).padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(blue), Alignment.Center) { Pixels(weatherIcon(Sky.RAIN, false), if (grey) Color.White else Color(0xFFFFF6DA), if (grey) Color(0xFFC8C8C8) else Color(0xFF9AD6D8), dot = 2.5.dp) }
         Column(Modifier.weight(1f)) {
-            Say("Skymere, an example", 13.sp, lerp(ink, paper, .3f)); Say("Rain likely from ${hourName(18, clock).lowercase()}", 16.sp, ink, strong = true)
-            Say("80% in ${model.current?.name ?: "your city"}, until about ${hourName(21, clock).lowercase()}", 14.5.sp, lerp(ink, paper, .15f), lines = 2)
+            Say("Skymere، مثال", 13.sp, lerp(ink, paper, .3f)); Say("احتمال أمطار من ${hourName(18, clock).lowercase()}", 16.sp, ink, strong = true)
+            Say("بنسبة 80% في ${model.current?.name ?: "مدينتك"}، حتى حوالي ${hourName(21, clock).lowercase()}", 14.5.sp, lerp(ink, paper, .15f), lines = 2)
         }
     }
 }
@@ -189,7 +189,7 @@ internal fun frame(width: Int, height: Int): Pair<SceneLayout, Int> {
 
 /** The part of a scene around the waterline, over the whole width. */
 @Composable
-private fun Wide(s: Shot, inks: Inks4, modifier: Modifier) = BoxWithConstraints(modifier.clipToBounds().background(lerp(inks.dark, inks.mid, .6f)).clearAndSetSemantics { contentDescription = "The chosen scene" }) {
+private fun Wide(s: Shot, inks: Inks4, modifier: Modifier) = BoxWithConstraints(modifier.clipToBounds().background(lerp(inks.dark, inks.mid, .6f)).clearAndSetSemantics { contentDescription = "المشهد المختار" }) {
     val (l, zoom) = remember(constraints.maxWidth, constraints.maxHeight) { frame(constraints.maxWidth, constraints.maxHeight) }; SideEffect { s.layout = l }
     Canvas(Modifier.fillMaxSize()) { s.print?.let { drawImage(it.bitmap.asImageBitmap(), dstOffset = IntOffset(0, (size.height * WATER).roundToInt() - l.horizon * zoom), dstSize = IntSize(l.w * zoom, l.h * zoom), filterQuality = FilterQuality.None) } }
 }
@@ -205,7 +205,7 @@ private fun Front(s: Shot, lock: Boolean, clock24: Boolean) = BoxWithConstraints
     Canvas(Modifier.fillMaxSize().background(inks.dark)) { s.print?.let { drawImage(it.bitmap.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(l.w * l.cell, l.h * l.cell), filterQuality = FilterQuality.None) } }
     CompositionLocalProvider(LocalDensity provides Density(w / 411f, 1f)) {
         val edge = Shadow(inks.dark.copy(alpha = .7f), blurRadius = 8 * w / 411f); fun style(size: Int) = TextStyle(inks.light, size.sp, FontWeight.Medium, fontFamily = Sans, shadow = edge)
-        if (lock) Column(Modifier.fillMaxWidth().padding(top = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) { BasicText(if (clock24) "18:05" else "6:05", style = style(92), maxLines = 1); BasicText("Friday, January 1", style = style(24), maxLines = 1) }
-        else BasicText("Fri, Jan 1", Modifier.padding(start = 28.dp, top = 62.dp), style = style(24), maxLines = 1)
+        if (lock) Column(Modifier.fillMaxWidth().padding(top = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) { BasicText(if (clock24) "18:05" else "6:05", style = style(92), maxLines = 1); BasicText("الجمعة، 1 يناير", style = style(24), maxLines = 1) }
+        else BasicText("الجمعة، 1 يناير", Modifier.padding(start = 28.dp, top = 62.dp), style = style(24), maxLines = 1)
     }
 }

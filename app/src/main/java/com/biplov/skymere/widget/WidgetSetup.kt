@@ -50,7 +50,7 @@ class WidgetSetup : ComponentActivity() {
         val id = intent.getIntExtra(EXTRA_APPWIDGET_ID, 0); val answer = Intent().putExtra(EXTRA_APPWIDGET_ID, id)
         setResult(RESULT_CANCELED, answer); if (id == 0) return finish() // leaving without a choice places no widget
         model.phone = phoneUnits(this)
-        setContent { WhichCity(model, "Which city should this widget show?") { Widgets.choose(applicationContext, id, it); setResult(RESULT_OK, answer); finish() } }
+        setContent { WhichCity(model, "ما المدينة التي تعرضها هذه الأداة؟") { Widgets.choose(applicationContext, id, it); setResult(RESULT_OK, answer); finish() } }
     }
 }
 

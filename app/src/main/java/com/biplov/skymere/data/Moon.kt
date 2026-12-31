@@ -18,7 +18,7 @@ class Moon(seconds: Long) {
     val lit get() = (1 - cos(angle * PI / 180)) / 2
     val percent get() = (lit * 100).roundToInt()
     val name get() = when {
-        angle < 10 || angle > 350 -> "New moon"; angle < 80 -> "Waxing crescent"; angle < 100 -> "First quarter"; angle < 170 -> "Waxing gibbous"
-        angle <= 190 -> "Full moon"; angle < 260 -> "Waning gibbous"; angle < 280 -> "Last quarter"; else -> "Waning crescent"
+        angle < 10 || angle > 350 -> "محاق"; angle < 80 -> "هلال متزايد"; angle < 100 -> "التربيع الأول"; angle < 170 -> "أحدب متزايد"
+        angle <= 190 -> "بدر"; angle < 260 -> "أحدب متناقص"; angle < 280 -> "التربيع الأخير"; else -> "هلال متناقص"
     }
 }

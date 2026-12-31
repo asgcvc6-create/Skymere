@@ -32,28 +32,28 @@ private fun List<Slot>.stretch(least: Int): IntRange? {
     return a..b
 }
 private fun List<Slot>.spell(r: IntRange) = subList(r.first, r.last + 1).let { all -> val first = all.first()
-    Spell(if (all.any { it.sky == Sky.STORM }) "Thunderstorms" else if (first.sky == Sky.SNOW || first.sky != Sky.RAIN && first.cold) "Snow" else "Rain", all.any { it.level == 2 }, first.at, if (r.last == lastIndex) null else all.last().at + 3_600_000, all.mapNotNull { it.chance }.maxOrNull()) }
+    Spell(if (all.any { it.sky == Sky.STORM }) "عواصف رعدية" else if (first.sky == Sky.SNOW || first.sky != Sky.RAIN && first.cold) "ثلوج" else "أمطار", all.any { it.level == 2 }, first.at, if (r.last == lastIndex) null else all.last().at + 3_600_000, all.mapNotNull { it.chance }.maxOrNull()) }
 
 /** Null when the forecast has run out. */
 fun outlook(p: Place, f: Forecast, now: Long, units: Units): Outlook? {
     val today = f.today(now) ?: return null; val h = f.local(now).hour; val day = f.day(today, units.fahrenheit) ?: return null; val all = slots(f, now); val first = all.firstOrNull() ?: return null
     fun later(t: Long) = f.local(t).let { it.toLocalDate() != f.local(now).toLocalDate() && it.hour >= 5 }
     /** "6 pm", or "9 am tomorrow". The small hours still belong to the night that comes. */
-    fun hour(t: Long, plain: Boolean = false) = hourName(f.local(t).hour, units.clock24).lowercase() + if (!plain && later(t)) " tomorrow" else ""
+    fun hour(t: Long, plain: Boolean = false) = hourName(f.local(t).hour, units.clock24).lowercase() + if (!plain && later(t)) " غدًا" else ""
     val present = if (first.level > 0) all.stretch(1) else null; val rest = all.drop(present?.let { it.last + 1 } ?: 0); val next = rest.stretch(2)?.let { rest.spell(it) }
-    val spell = present?.let { all.spell(it) } ?: next ?: all.stretch(1)?.let { all.spell(it) }; val end = spell?.until; val chance = spell?.chance?.let { ", $it%" } ?: ""
+    val spell = present?.let { all.spell(it) } ?: next ?: all.stretch(1)?.let { all.spell(it) }; val end = spell?.until; val chance = spell?.chance?.let { "، $it%" } ?: ""
     val line: String; val more: String
     when {
-        spell == null -> { line = if (all.size < 24) "" else "No ${if (all.all { it.cold }) "snow" else if (all.any { it.cold }) "rain or snow" else "rain"} in the next 24 hours"; more = line }
-        first.wet -> { line = if (end == null) "For at least the next 24 hours" else "Until about ${hour(end)}"; more = "${spell.kind} ${line.replaceFirstChar(Char::lowercase)}$chance" }
-        first.level > 0 -> { line = "${spell.kind} likely ${if (end == null) "for the next 24 hours" else "until about ${hour(end)}"}"; more = line + chance }
-        else -> { val maybe = "${spell.kind} ${if (spell.likely) "likely" else "possible"} from "; line = maybe + hour(spell.from)
-            more = (if (end == null) line else maybe + hour(spell.from, later(end)) + " to " + hour(end)) + chance }
+        spell == null -> { line = if (all.size < 24) "" else "لا ${if (all.all { it.cold }) "ثلوج" else if (all.any { it.cold }) "أمطار ولا ثلوج" else "أمطار"} خلال الـ24 ساعة القادمة"; more = line }
+        first.wet -> { line = if (end == null) "لمدة 24 ساعة على الأقل" else "حتى حوالي ${hour(end)}"; more = "${spell.kind} ${line.replaceFirstChar(Char::lowercase)}$chance" }
+        first.level > 0 -> { line = "احتمال ${spell.kind} ${if (end == null) "طوال الـ24 ساعة القادمة" else "حتى حوالي ${hour(end)}"}"; more = line + chance }
+        else -> { val maybe = "${if (spell.likely) "يُرجَّح" else "يُحتمل"} ${spell.kind} من "; line = maybe + hour(spell.from)
+            more = (if (end == null) line else maybe + hour(spell.from, later(end)) + " إلى " + hour(end)) + chance }
     }
-    val feels = f.reading(today, h).feels?.let { "Feels like ${units.temp(it)}°. " } ?: ""; val degrees = day.hours.dropLast(1).map { it.temp }
-    return Outlook("${day.hours[h].temp}° in ${p.name}, ${day.label(h.toDouble(), units.clock24).replaceFirstChar(Char::lowercase)}", line, (if (more.isEmpty()) "" else "$more.\n") + "${feels}High ${degrees.max()}°, low ${degrees.min()}°.",
+    val feels = f.reading(today, h).feels?.let { "الإحساس ${units.temp(it)}°. " } ?: ""; val degrees = day.hours.dropLast(1).map { it.temp }
+    return Outlook("${p.name}: ${day.hours[h].temp}°، ${day.label(h.toDouble(), units.clock24).replaceFirstChar(Char::lowercase)}", line, (if (more.isEmpty()) "" else "$more.\n") + "${feels}العظمى ${degrees.max()}°، الصغرى ${degrees.min()}°.",
         day.hours[h].sky, nightAt(day.solar(h.toDouble())) > .5, next)
 }
 /** What the alert says about a [Spell] that is to come. */
 fun alert(p: Place, f: Forecast, s: Spell, units: Units): Pair<String, String> { fun hour(t: Long) = hourName(f.local(t).hour, units.clock24).lowercase()
-    return "${s.kind} likely from ${hour(s.from)}" to (s.chance?.let { "$it% in ${p.name}" } ?: "In ${p.name}") + (s.until?.let { ", until about ${hour(it)}" } ?: "") }
+    return "احتمال ${s.kind} من ${hour(s.from)}" to (s.chance?.let { "بنسبة $it% في ${p.name}" } ?: "في ${p.name}") + (s.until?.let { "، حتى حوالي ${hour(it)}" } ?: "") }

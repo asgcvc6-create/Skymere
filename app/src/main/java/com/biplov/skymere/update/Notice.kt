@@ -69,13 +69,13 @@ object Notice {
         memory.change { it.copy(notified = r.version) }; show(c, r)
     }
     private fun show(c: Context, r: Release) {
-        manager(c).createNotificationChannel(NotificationChannel(CHANNEL, "New versions", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "When there is a newer Skymere" })
+        manager(c).createNotificationChannel(NotificationChannel(CHANNEL, "الإصدارات الجديدة", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "عند صدور إصدار أحدث من Skymere" })
         fun app(code: Int, fetch: Boolean) = PendingIntent.getActivity(c, code, Intent(c, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(FETCH, fetch), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val skip = PendingIntent.getBroadcast(c, 2, Intent(c, SkipVersion::class.java).putExtra(SkipVersion.VERSION, r.version), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val news = plain(r.notes).lines().filter { it.isNotBlank() }; val first = news.firstOrNull { it.startsWith("• ") } ?: news.firstOrNull() ?: "Tap to see what is new"
-        manager(c).notify(ID, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notice).setColor(0xFF14607F.toInt()).setContentTitle("Skymere ${r.version} is here").setContentText(first.removePrefix("• "))
+        val news = plain(r.notes).lines().filter { it.isNotBlank() }; val first = news.firstOrNull { it.startsWith("• ") } ?: news.firstOrNull() ?: "اضغط لترى الجديد"
+        manager(c).notify(ID, Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notice).setColor(0xFF14607F.toInt()).setContentTitle("صدر Skymere ${r.version}").setContentText(first.removePrefix("• "))
             .setStyle(Notification.BigTextStyle().bigText(news.take(5).joinToString("\n").ifEmpty { first })).setContentIntent(app(0, false)).setAutoCancel(true)
-            .addAction(Notification.Action.Builder(null, "Download", app(1, true)).build()).addAction(Notification.Action.Builder(null, "Skip this version", skip).build()).build())
+            .addAction(Notification.Action.Builder(null, "تنزيل", app(1, true)).build()).addAction(Notification.Action.Builder(null, "تخطَّ هذا الإصدار", skip).build()).build())
     }
     fun clear(c: Context) = manager(c).cancel(ID)
     internal fun skip(c: Context, version: String) { memory(c).change { it.copy(skipped = version) }; clear(c) }
@@ -88,7 +88,7 @@ class UpdateJob : JobService() {
     override fun onStopJob(p: JobParameters): Boolean { running -= p.jobId; return false }
 }
 
-/** "Skip this version" in the notification. */
+/** "تخطَّ هذا الإصدار" in the notification. */
 class SkipVersion : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { val version = i.getStringExtra(VERSION) ?: return; val done = goAsync(); thread(name = "skip") { try { Notice.skip(c.applicationContext, version) } finally { done?.finish() } } }
     companion object { const val VERSION = "version" }

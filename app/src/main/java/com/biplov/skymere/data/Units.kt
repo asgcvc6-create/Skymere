@@ -8,18 +8,18 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 enum class Wind(val label: String, val spoken: String, private val per: Double) {
-    KMH("km/h", "kilometres an hour", 1.0), MPH("mph", "miles an hour", .621371), MS("m/s", "metres a second", 1 / 3.6), KNOTS("knots", "knots", .539957);
+    KMH("كم/س", "كيلومتر في الساعة", 1.0), MPH("ميل/س", "ميل في الساعة", .621371), MS("م/ث", "متر في الثانية", 1 / 3.6), KNOTS("عقدة", "عقدة", .539957);
     fun of(kmh: Double) = (kmh * per).roundToInt()
 }
 
 /** What everything is shown in. The services always answer in Celsius, km/h, mm and metres. */
 data class Units(val fahrenheit: Boolean = false, val clock24: Boolean = false, val wind: Wind = Wind.KMH, val inches: Boolean = false, val miles: Boolean = false) {
-    val degrees get() = if (fahrenheit) "degrees Fahrenheit" else "degrees Celsius"
+    val degrees get() = if (fahrenheit) "درجة فهرنهايت" else "درجة مئوية"
     fun temp(celsius: Double) = degree(celsius, fahrenheit)
     /** Null for an amount too small to name. */
-    fun rain(mm: Double): String? = if (mm < if (inches) .127 else .1) null else if (inches) String.format(Locale.ROOT, "%.2f in", max(.01, mm / 25.4)) else "${short(mm)} mm"
-    fun sight(metres: Double): String = if (miles) { val mi = metres / 1609.344; "${if (mi < 9.95) short(max(.1, mi)) else mi.roundToInt().toString()} mi" }
-        else if (metres < 950) "${(metres / 50).roundToInt() * 50} m" else "${short(metres / 1000)} km"
+    fun rain(mm: Double): String? = if (mm < if (inches) .127 else .1) null else if (inches) String.format(Locale.ROOT, "%.2f بوصة", max(.01, mm / 25.4)) else "${short(mm)} مم"
+    fun sight(metres: Double): String = if (miles) { val mi = metres / 1609.344; "${if (mi < 9.95) short(max(.1, mi)) else mi.roundToInt().toString()} ميل" }
+        else if (metres < 950) "${(metres / 50).roundToInt() * 50} م" else "${short(metres / 1000)} كم"
 
     companion object {
         fun degree(celsius: Double, fahrenheit: Boolean) = floor((if (fahrenheit) celsius * 1.8 + 32 else celsius) + .5).toInt()
@@ -30,7 +30,7 @@ data class Units(val fahrenheit: Boolean = false, val clock24: Boolean = false, 
 
 /** What the user chose in the settings. Whatever is null follows the phone. */
 data class Settings(val fahrenheit: Boolean? = null, val clock24: Boolean? = null, val wind: Wind? = null, val inches: Boolean? = null, val miles: Boolean? = null,
-                    /** Looks for a new version of the app once a day. */ val updates: Boolean = true,
+                    /** Looks for a new version of the app once a day. */ val updates: Boolean = false,
                     /** Shows a notification when there is one. */ val notices: Boolean = true,
                     /** An alert before rain or snow. */ val rain: Boolean = false,
                     /** Everything in greys. */ val grey: Boolean = false,
@@ -46,7 +46,7 @@ data class Settings(val fahrenheit: Boolean? = null, val clock24: Boolean? = nul
         /** Anything unreadable is as if it had never been chosen. */
         fun of(text: String): Settings = try {
             val o = JSONObject(text); fun flag(k: String) = o.opt(k) as? Boolean
-            Settings(flag("fahrenheit"), flag("clock24"), Wind.entries.firstOrNull { it.name == o.opt("wind") }, flag("inches"), flag("miles"), flag("updates") ?: true, flag("notices") ?: true, flag("rain") ?: false, flag("grey") ?: false, flag("ticks") ?: true, flag("welcomed") ?: false, o.optInt("seen"))
+            Settings(flag("fahrenheit"), flag("clock24"), Wind.entries.firstOrNull { it.name == o.opt("wind") }, flag("inches"), flag("miles"), flag("updates") ?: false, flag("notices") ?: true, flag("rain") ?: false, flag("grey") ?: false, flag("ticks") ?: true, flag("welcomed") ?: false, o.optInt("seen"))
         } catch (e: JSONException) { Settings() }
     }
 }

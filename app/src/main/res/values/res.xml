@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Skymere</string>
-    <string name="widget_large">Weather and hours</string>
-    <string name="widget_large_about">A city\'s day, hour by hour</string>
-    <string name="widget_small">Weather now</string>
-    <string name="widget_small_about">A city as it is right now</string>
-    <string name="widget_previous">Previous hour</string>
-    <string name="widget_next">Next hour</string>
-    <string name="widget_refresh">Refresh the weather</string>
-    <string name="wallpaper">Skymere wallpaper</string>
-    <string name="wallpaper_about">A city\'s weather over a little lake</string>
+    <string name="widget_large">الطقس والساعات</string>
+    <string name="widget_large_about">يوم المدينة ساعة بساعة</string>
+    <string name="widget_small">الطقس الآن</string>
+    <string name="widget_small_about">حالة المدينة في هذه اللحظة</string>
+    <string name="widget_previous">الساعة السابقة</string>
+    <string name="widget_next">الساعة التالية</string>
+    <string name="widget_refresh">تحديث الطقس</string>
+    <string name="wallpaper">خلفية Skymere</string>
+    <string name="wallpaper_about">طقس المدينة فوق بحيرة صغيرة</string>
     <string name="wallpaper_author">Biplov</string>
     <color name="night">#08142A</color>
     <color name="night_grey">#131313</color>

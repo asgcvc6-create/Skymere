@@ -140,7 +140,7 @@ internal class WidgetPicture(private val c: Context, private val painter: Painte
         fun line() { style(if (p.row) 15f else 13f, 500, inks.light) }; line(); val line = f.lines.firstOrNull { pen.measureText(it) <= room } ?: f.lines.lastOrNull().orEmpty(); val high = pen.fontMetrics.let { it.descent - it.ascent }
         val y = if (p.beside) p.height - 53 * dp - high else under + dp
         setImageViewBitmap(R.id.hours, words(p, min(under, y), p.height.toFloat()) {
-            if (p.row || p.beside) { style(12f, 400, inks.soft); for (h in intArrayOf(0, 6, 12, 18)) put(if (h == 0 && !f.units.clock24) "12 am" else hourName(h, f.units.clock24), (l.barX(h.toDouble()).toInt() - 3f) * l.cell, under, Float.MAX_VALUE) }
+            if (p.row || p.beside) { style(12f, 400, inks.soft); for (h in intArrayOf(0, 6, 12, 18)) put(if (h == 0 && !f.units.clock24) "12 ص" else hourName(h, f.units.clock24), (l.barX(h.toDouble()).toInt() - 3f) * l.cell, under, Float.MAX_VALUE) }
             if (!p.row) { line(); put(line, x, y, room) }
         })
         // Between the buttons, wherever those are.

@@ -12,6 +12,6 @@ class Air(text: String, val fetchedAt: Long) {
     private fun slot(seconds: Long) = Math.floorDiv(seconds, 3600L)
 
     companion object {
-        fun band(aqi: Int) = when { aqi <= 50 -> "Good"; aqi <= 100 -> "Moderate"; aqi <= 150 -> "Unhealthy for sensitive groups"; aqi <= 200 -> "Unhealthy"; aqi <= 300 -> "Very unhealthy"; else -> "Hazardous" }
+        fun band(aqi: Int) = when { aqi <= 50 -> "جيدة"; aqi <= 100 -> "متوسطة"; aqi <= 150 -> "غير صحية للفئات الحساسة"; aqi <= 200 -> "غير صحية"; aqi <= 300 -> "غير صحية جدًا"; else -> "خطرة" }
     }
 }

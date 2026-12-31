@@ -131,15 +131,15 @@ fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Floa
             .background(inks.dark).animateContentSize(spring(Spring.DampingRatioNoBouncy, 500f)).pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }) {
             Column(Modifier.padding(8.dp)) {
                 if (editing) Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("Edit cities", Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "Edit cities. Drag to reorder." }, body.copy(fontWeight = FontWeight.Medium))
-                    Chip("Done", inks.light, inks.dark, Modifier.padding(end = 6.dp)) { onEdit?.invoke(false) }
-                } else BasicTextField(typed, { typed = it.take(80) }, Modifier.fillMaxWidth().focusRequester(field).semantics { contentDescription = "Search for a city" }, textStyle = body, singleLine = true, cursorBrush = SolidColor(inks.light),
+                    BasicText("تعديل المدن", Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "تعديل المدن. اسحب لإعادة الترتيب." }, body.copy(fontWeight = FontWeight.Medium))
+                    Chip("تم", inks.light, inks.dark, Modifier.padding(end = 6.dp)) { onEdit?.invoke(false) }
+                } else BasicTextField(typed, { typed = it.take(80) }, Modifier.fillMaxWidth().focusRequester(field).semantics { contentDescription = "ابحث عن مدينة" }, textStyle = body, singleLine = true, cursorBrush = SolidColor(inks.light),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); attempt++ }),
                     decorationBox = { words ->
                         Row(Modifier.heightIn(min = 50.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Line(Sign.SEARCH, inks.light, Modifier.padding(end = 13.dp))
-                            Box(Modifier.weight(1f)) { if (typed.isEmpty()) BasicText("Search", style = body); words() }
-                            if (typed.isNotEmpty()) Box(Modifier.size(48.dp).clickable(onClickLabel = "Clear", role = Role.Button) { typed = "" }.semantics { contentDescription = "Clear" }, Alignment.Center) { Line(Sign.CROSS, inks.soft) }
+                            Box(Modifier.weight(1f)) { if (typed.isEmpty()) BasicText("بحث", style = body); words() }
+                            if (typed.isNotEmpty()) Box(Modifier.size(48.dp).clickable(onClickLabel = "مسح", role = Role.Button) { typed = "" }.semantics { contentDescription = "مسح" }, Alignment.Center) { Line(Sign.CROSS, inks.soft) }
                         }
                     })
                 Rule(inks)
@@ -156,13 +156,13 @@ fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Floa
                     }
                     else when (f) {
                         Found.Idle -> {}
-                        Found.Looking -> item { BasicText("Looking...", Modifier.padding(12.dp), small) }
-                        is Found.Failed -> item { Column(Modifier.padding(12.dp)) { BasicText(f.why.says + ".", style = body); Spacer(Modifier.height(12.dp)); Press("Try again", inks) { attempt++ } } }
-                        is Found.Some -> if (f.list.isEmpty()) item { BasicText("No city found with that name. Check the spelling, or try a bigger town nearby.", Modifier.padding(12.dp), body) }
+                        Found.Looking -> item { BasicText("جارٍ البحث...", Modifier.padding(12.dp), small) }
+                        is Found.Failed -> item { Column(Modifier.padding(12.dp)) { BasicText(f.why.says + ".", style = body); Spacer(Modifier.height(12.dp)); Press("أعد المحاولة", inks) { attempt++ } } }
+                        is Found.Some -> if (f.list.isEmpty()) item { BasicText("لم نجد مدينة بهذا الاسم. تحقق من الإملاء أو جرّب مدينة أكبر قريبة.", Modifier.padding(12.dp), body) }
                             else items(f.list, key = { "found ${it.id}" }) { p ->
                                 Row(Modifier.fillMaxWidth().clip(ROW).clickable(role = Role.Button) { focus.clearFocus(); onOpen(p) }.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) { BasicText(p.name, style = body); if (p.where.isNotEmpty()) BasicText(p.where, style = small) }
-                                    if (model.saved(p)) BasicText("Saved", style = small)
+                                    if (model.saved(p)) BasicText("محفوظة", style = small)
                                 }
                             }
                     }
@@ -171,7 +171,7 @@ fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Floa
                 Near(model, inks, body) { focus.clearFocus(); onEdit?.invoke(false); onNear() }
                 if (onScene != null && model.current != null && !editing && typed.isEmpty()) {
                     Rule(inks)
-                    Row(Modifier.fillMaxWidth().clip(ROW).clickable(role = Role.Button) { focus.clearFocus(); onScene() }.heightIn(min = 50.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.PICTURE, inks.light, Modifier.padding(end = 13.dp)); BasicText("Change scene", style = body) }
+                    Row(Modifier.fillMaxWidth().clip(ROW).clickable(role = Role.Button) { focus.clearFocus(); onScene() }.heightIn(min = 50.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Line(Sign.PICTURE, inks.light, Modifier.padding(end = 13.dp)); BasicText("تغيير المشهد", style = body) }
                 }
             }
             // A faint edge that travels with the opening.
@@ -182,8 +182,8 @@ fun CityMenu(model: WeatherModel, inks: Inks4, open: Boolean, unfold: () -> Floa
         }
         model.removed?.let { (_, p) ->
             Row(Modifier.padding(top = 10.dp).graphicsLayer { alpha = unfold() }.clip(CircleShape).background(inks.dark).border(1.dp, inks.light.copy(alpha = .14f), CircleShape).heightIn(min = 50.dp).padding(start = 18.dp, end = 7.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-                BasicText("${p.name} removed", Modifier.weight(1f, fill = false).padding(end = 14.dp), body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Chip("Undo", lerp(inks.dark, inks.light, .18f), inks.light) { model.undoRemove() }
+                BasicText("أُزيلت ${p.name}", Modifier.weight(1f, fill = false).padding(end = 14.dp), body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Chip("تراجع", lerp(inks.dark, inks.light, .18f), inks.light) { model.undoRemove() }
             }
         }
     }
@@ -198,8 +198,8 @@ private fun Near(model: WeatherModel, inks: Inks4, style: TextStyle, onClick: ()
     val busy = model.loading(NOWHERE); val glow = if (busy) rememberInfiniteTransition(label = "near").animateFloat(1f, .3f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "glow") else null
     Row(Modifier.fillMaxWidth().clip(ROW).clickable(enabled = !busy, role = Role.Button, onClick = onClick).heightIn(min = 50.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Line(Sign.PIN, inks.light, Modifier.padding(end = 13.dp).graphicsLayer { alpha = glow?.value ?: 1f })
-        BasicText(if (busy) AnnotatedString("Finding your city...") else buildAnnotatedString {
-            append(if (model.trouble(NOWHERE) == null) "City I'm in " else "Couldn't find it "); withStyle(SpanStyle(inks.soft, 15.sp)) { append(if (model.trouble(NOWHERE) == null) "(auto-detect)" else "(try again)") }
+        BasicText(if (busy) AnnotatedString("جارٍ تحديد مدينتك...") else buildAnnotatedString {
+            append(if (model.trouble(NOWHERE) == null) "مدينتي الحالية " else "تعذّر تحديدها "); withStyle(SpanStyle(inks.soft, 15.sp)) { append(if (model.trouble(NOWHERE) == null) "(تحديد تلقائي)" else "(أعد المحاولة)") }
         }, style = style)
     }
 }
@@ -211,9 +211,9 @@ private fun CityRow(model: WeatherModel, p: Place, inks: Inks4, editing: Boolean
     val forecast = model.forecast(p); val today = forecast?.today(model.now); val scene = remember(p, forecast, today, units.fahrenheit) { sceneOf(p, forecast, model.now, fahrenheit = units.fahrenheit) }
     val time = forecast?.local(model.now); val hour = time?.hour ?: 0; val exact = time?.let { it.hour + it.minute / 60.0 } ?: 0.0
     val temp = if (scene.known) scene.day.hours[hour].temp else null
-    val said = if (time != null && temp != null) "${clockTime(exact, clock24)}, ${scene.day.label(hour.toDouble(), clock24)}" else if (model.loading(p)) "Getting the weather" else model.trouble(p)?.says ?: "No recent weather"
+    val said = if (time != null && temp != null) "${clockTime(exact, clock24)}, ${scene.day.label(hour.toDouble(), clock24)}" else if (model.loading(p)) "جارٍ جلب الطقس" else model.trouble(p)?.says ?: "لا توجد بيانات حديثة"
     val at = model.places.indexOfFirst { it.id == p.id }; val here = model.current?.id == p.id
-    val spoken = listOfNotNull(p.name, temp?.let { "$it ${units.degrees}" }, said, if (here) "showing now" else null).joinToString(", ")
+    val spoken = listOfNotNull(p.name, temp?.let { "$it ${units.degrees}" }, said, if (here) "معروضة الآن" else null).joinToString("، ")
     val touch = remember { MutableInteractionSource() }; val pressed by touch.collectIsPressedAsState()
     val boxed by animateFloatAsState(if (editing) 1f else 0f, tween(200), label = "boxed"); val raised by animateFloatAsState(if (up) 1f else 0f, tween(140), label = "raised")
     // Warms up while it is held, so it is plain that holding does something.
@@ -223,8 +223,8 @@ private fun CityRow(model: WeatherModel, p: Place, inks: Inks4, editing: Boolean
             .background(fill).border((1.5f + .5f * raised).dp, inks.light.copy(alpha = boxed), ROW)
             .clickable(touch, null, enabled = !editing, role = Role.Button, onClick = onOpen).then(hold)
             .clearAndSetSemantics {
-                contentDescription = spoken; role = Role.Button; onClick("Open") { onOpen(); true }
-                if (editable) customActions = listOf(CustomAccessibilityAction("Remove") { onRemove(); true }, CustomAccessibilityAction("Move up") { model.move(p, -1); true }, CustomAccessibilityAction("Move down") { model.move(p, 1); true }).filterIndexed { i, _ -> i == 0 || (if (i == 1) at > 0 else at < model.places.lastIndex) }
+                contentDescription = spoken; role = Role.Button; onClick("فتح") { onOpen(); true }
+                if (editable) customActions = listOf(CustomAccessibilityAction("إزالة") { onRemove(); true }, CustomAccessibilityAction("نقل لأعلى") { model.move(p, -1); true }, CustomAccessibilityAction("نقل لأسفل") { model.move(p, 1); true }).filterIndexed { i, _ -> i == 0 || (if (i == 1) at > 0 else at < model.places.lastIndex) }
             }.heightIn(min = 50.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box((if (editing) grip else Modifier).size(44.dp, 50.dp), Alignment.Center) { if (editing) Line(Sign.GRIP, inks.light, width = 22.dp) else if (here) Line(Sign.TICK, inks.light) }
             BasicText(p.name, Modifier.weight(1f).padding(end = 8.dp), TextStyle(inks.light, 17.sp, fontFamily = Sans), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -234,7 +234,7 @@ private fun CityRow(model: WeatherModel, p: Place, inks: Inks4, editing: Boolean
             }
             BasicText(if (temp != null) "$temp°" else if (model.loading(p)) "..." else "--", Modifier.widthIn(min = 46.dp).padding(start = 6.dp), TextStyle(if (temp != null) inks.light else inks.soft, 17.sp, FontWeight.Medium, fontFamily = Sans, textAlign = TextAlign.End), maxLines = 1)
         }
-        if (editing && !up) Box(Modifier.align(Alignment.TopEnd).size(44.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onRemove).semantics { contentDescription = "Remove ${p.name}" }, Alignment.TopEnd) {
+        if (editing && !up) Box(Modifier.align(Alignment.TopEnd).size(44.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onRemove).semantics { contentDescription = "إزالة ${p.name}" }, Alignment.TopEnd) {
             Box(Modifier.graphicsLayer { scaleX = boxed; scaleY = boxed }.size(26.dp).clip(CircleShape).background(inks.light), Alignment.Center) { Line(Sign.CROSS, inks.dark, width = 15.dp) }
         }
     }

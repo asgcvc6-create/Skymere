@@ -72,6 +72,6 @@ internal fun BoxScope.Checking(on: Boolean) = AnimatedVisibility(on, Modifier.al
     Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 24.dp, end = 24.dp, bottom = 48.dp).shadow(6.dp, CircleShape).background(paper, CircleShape).padding(start = 10.dp, top = 9.dp, end = 18.dp, bottom = 9.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         val greys = remember(grey) { if (grey) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null }
         Box(Modifier.size(24.dp).clip(CircleShape)) { for (layer in listOf(R.drawable.ic_background, R.drawable.ic_foreground)) Image(painterResource(layer), null, Modifier.fillMaxSize().scale(1.5f), colorFilter = greys) }
-        Say("Checking for updates", 14.5.sp, ink)
+        Say("جارٍ البحث عن تحديثات", 14.5.sp, ink)
     }
 }

@@ -208,23 +208,23 @@ class Day(val hours: List<Hour>, sunrise: Double = SUNRISE, sunset: Double = SUN
     fun label(hour: Double, clock24: Boolean): String {
         val h = floor(hour + .5).toInt().coerceIn(0, last); val at = hours[h]; val i = at.strength
         return when (at.sky) {
-            Sky.STORM -> "Thunderstorm"
-            Sky.RAIN -> if (at.freezing) "Freezing rain" else if (i < .45) "Light rain" else if (i > .85) "Heavy rain" else "Rain"
-            Sky.SNOW -> if (i < .45) "Light snow" else if (i > .85) "Heavy snow" else "Snow"
-            Sky.FOG -> if (h in 4..9) "Morning mist" else if (i < .5) "Mist" else "Fog"
-            Sky.CLOUDY -> "Cloudy"
-            Sky.WIND -> "Windy"
-            else -> if (light == Light.ORDINARY && h <= sunset && h > sunset - 1.6) "Sunset " + clockTime(sunset, clock24)
-                else if (at.sky == Sky.PARTLY_CLOUDY) "Partly cloudy"
-                else if (nightAt(solar(h.toDouble())) > .55) "Clear night"
-                else if (light == Light.SUN_STAYS_DOWN || light == Light.ORDINARY && (h < sunrise || h > sunset)) "Clear" else "Sunny"
+            Sky.STORM -> "عاصفة رعدية"
+            Sky.RAIN -> if (at.freezing) "مطر متجمد" else if (i < .45) "مطر خفيف" else if (i > .85) "مطر غزير" else "مطر"
+            Sky.SNOW -> if (i < .45) "ثلج خفيف" else if (i > .85) "ثلج كثيف" else "ثلج"
+            Sky.FOG -> if (h in 4..9) "ضباب الصباح" else if (i < .5) "ضباب خفيف" else "ضباب"
+            Sky.CLOUDY -> "غائم"
+            Sky.WIND -> "عاصف"
+            else -> if (light == Light.ORDINARY && h <= sunset && h > sunset - 1.6) "الغروب " + clockTime(sunset, clock24)
+                else if (at.sky == Sky.PARTLY_CLOUDY) "غائم جزئيًا"
+                else if (nightAt(solar(h.toDouble())) > .55) "ليلة صافية"
+                else if (light == Light.SUN_STAYS_DOWN || light == Light.ORDINARY && (h < sunrise || h > sunset)) "صافٍ" else "مشمس"
         }
     }
 }
 
 fun clockTime(v: Double, clock24: Boolean): String {
     val m = floor(v * 60 + .5).toInt(); val h = m / 60 % 24; val mm = (m % 60).toString().padStart(2, '0')
-    return if (clock24) "${h.toString().padStart(2, '0')}:$mm" else "${(h + 11) % 12 + 1}:$mm ${if (h < 12) "am" else "pm"}"
+    return if (clock24) "${h.toString().padStart(2, '0')}:$mm" else "${(h + 11) % 12 + 1}:$mm ${if (h < 12) "ص" else "م"}"
 }
 
 /** A WMO weather code, the kind Open-Meteo sends. */

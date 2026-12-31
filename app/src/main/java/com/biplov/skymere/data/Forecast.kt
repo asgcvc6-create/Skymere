@@ -97,5 +97,5 @@ private val BARE = Day(List(24) { Hour(0) }, 6.5, 18.5)
 /** "Updated 3 h ago", or null while the weather is fresh. */
 fun ageText(fetchedAt: Long, now: Long): String? {
     val minutes = (now - fetchedAt) / 60_000
-    return when { minutes < 60 -> null; minutes < 48 * 60 -> "Updated ${minutes / 60} h ago"; else -> "Updated ${minutes / 1440} days ago" }
+    return when { minutes < 60 -> null; minutes < 48 * 60 -> "آخر تحديث قبل ${minutes / 60} س"; else -> "آخر تحديث منذ ${minutes / 1440} ${if (minutes / 1440 <= 10) "أيام" else "يومًا"}" }
 }

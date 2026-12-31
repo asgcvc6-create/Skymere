@@ -74,10 +74,10 @@ internal val Sans = FontFamily(listOf(400, 500).map { Font(R.font.instrument_san
 
 fun hourName(h: Int, clock24: Boolean): String = when {
     clock24 -> "%02d:00".format(Locale.ROOT, h % 24)
-    h % 24 == 0 -> "Midnight"
-    h == 12 -> "Noon"
-    h < 12 -> "$h am"
-    else -> "${h - 12} pm"
+    h % 24 == 0 -> "منتصف الليل"
+    h == 12 -> "الظهر"
+    h < 12 -> "$h ص"
+    else -> "${h - 12} م"
 }
 
 /** Label colours as 0xFFRRGGBB: light, the softer one for the axis, and the sky behind the name. */
@@ -182,7 +182,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         if (bare) return@BoxWithConstraints
 
         val light = Color(inks.light); val soft = Color(inks.soft); val forecast = model.forecast(place)
-        val said = if (shown.known) shown.day.label(hour.toDouble(), clock24).let { if (chosen > 0) "${week!!.days[chosen].name}, ${it.replaceFirstChar(Char::lowercase)}" else it } else if (model.loading(place)) (if (place.id < 0 && model.current == null) "Finding where you are" else "Getting the weather") else model.trouble(place)?.says ?: if (model.current == null) "Tap to choose a city" else "No recent weather"
+        val said = if (shown.known) shown.day.label(hour.toDouble(), clock24).let { if (chosen > 0) "${week!!.days[chosen].name}, ${it.replaceFirstChar(Char::lowercase)}" else it } else if (model.loading(place)) (if (place.id < 0 && model.current == null) "جارٍ تحديد موقعك" else "جارٍ جلب الطقس") else model.trouble(place)?.says ?: if (model.current == null) "اضغط لاختيار مدينة" else "لا توجد بيانات طقس حديثة"
         val age = if (shown.known) forecast?.let { ageText(it.fetchedAt, model.now) } else null
         // Unseen on plain sky, an edge where the sun or a cloud passes behind the words.
         val edge = Shadow(Color(inks.sky), blurRadius = with(density) { 5.dp.toPx() })
@@ -193,7 +193,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         if (lift != null) Strip(lift, with(density) { (l.strip * l.cell).toDp() })
         var head by remember { mutableStateOf(IntSize.Zero) } // the name with its arrow
         Column(Modifier.offset { cells(l.nameX, l.nameY) }.graphicsLayer { alpha = back.value; compositingStrategy = CompositingStrategy.ModulateAlpha } // the pill is larger than the words
-            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = if (open) "Close the city list" else "Choose a city", role = Role.Button, onClick = onPlaces)) {
+            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = if (open) "إغلاق قائمة المدن" else "اختيار مدينة", role = Role.Button, onClick = onPlaces)) {
             Row(Modifier.onSizeChanged { head = it }.onGloballyPositioned { onName(it.boundsInRoot()) }.drawBehind { // the name stays sharp in a pill of the menu's colour
                 val k = (veil() * 2).coerceAtMost(1f); if (k == 0f) return@drawBehind
                 val at = Offset(-PILL_X.toPx(), -PILL_Y.toPx()); val area = Size(size.width + (PILL_X + PILL_END).toPx(), size.height + 2 * PILL_Y.toPx()); val round = CornerRadius(18.dp.toPx())
@@ -206,12 +206,12 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
             Column(Modifier.graphicsLayer { alpha = 1 - (veil() * 2.5f).coerceAtMost(1f) }.then(if (open) Modifier.clearAndSetSemantics {} else Modifier)) {
                 BasicText(said, Modifier.padding(top = 3.dp, end = 24.dp).semantics { if (!shown.known) liveRegion = LiveRegionMode.Polite }, small, maxLines = if (shown.known) 1 else 2)
                 if (age != null) BasicText(age, Modifier.padding(top = 2.dp), small.copy(fontSize = 14.sp), maxLines = 1)
-                if (!shown.known && !model.loading(place)) Press("Try again", remember(inks) { Inks4(motion.palette()) }, Modifier.padding(top = 12.dp)) { model.refresh(place, asked = true) }
+                if (!shown.known && !model.loading(place)) Press("أعد المحاولة", remember(inks) { Inks4(motion.palette()) }, Modifier.padding(top = 12.dp)) { model.refresh(place, asked = true) }
                 Spacer(Modifier.height(12.dp))
             }
         }
         Gear({ head.height }, veil, light, Color(inks.dark), Color(inks.sky), Modifier.offset { cells(l.nameX, l.nameY) + IntOffset(head.width, 0) }.graphicsLayer { alpha = back.value; compositingStrategy = CompositingStrategy.ModulateAlpha }, news,
-            Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Open the settings", role = Role.Button, onClick = onSettings).semantics { contentDescription = if (news) "Settings. A new version is available." else "Settings" })
+            Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "فتح الإعدادات", role = Role.Button, onClick = onSettings).semantics { contentDescription = if (news) "الإعدادات. يتوفر إصدار جديد." else "الإعدادات" })
         if (!shown.known) return@BoxWithConstraints
         // The labels go out of focus together with the picture under them, and leave with the bars when the week comes up.
         fun GraphicsLayerScope.leave() { val at = lift?.at ?: 0f; alpha = 1 - maxOf(at * 2.5f, hush()).coerceAtMost(1f); translationY = -at * (l.h - l.strip) * l.cell }
@@ -220,7 +220,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
             renderEffect = if (v > .1f) BlurEffect(v, v, TileMode.Decal) else null
         }
         for (h in intArrayOf(0, 6, 12, 18))
-            BasicText(if (h == 0 && !clock24) "12 am" else hourName(h, clock24), Modifier.offset { cells(l.barX(h.toDouble()).toInt() - 3, l.barBase + 4) }.graphicsLayer { leave(); soften() }.clearAndSetSemantics {}, TextStyle(soft, 13.sp, fontFamily = Sans), maxLines = 1)
+            BasicText(if (h == 0 && !clock24) "12 ص" else hourName(h, clock24), Modifier.offset { cells(l.barX(h.toDouble()).toInt() - 3, l.barBase + 4) }.graphicsLayer { leave(); soften() }.clearAndSetSemantics {}, TextStyle(soft, 13.sp, fontFamily = Sans), maxLines = 1)
         var labelWidth by remember { mutableIntStateOf(0) }
         BasicText(hourName(hour, clock24), Modifier.onSizeChanged { labelWidth = it.width }.graphicsLayer {
             val x = l.barX(exact.floatValue.toDouble()).toFloat() * l.cell
@@ -234,7 +234,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
             .systemGestureExclusion()
             .semantics {
                 if (lift?.open == true || hush() > 0) return@semantics
-                contentDescription = "Hour of day"
+                contentDescription = "ساعة اليوم"
                 stateDescription = "${hourName(hour, clock24)}, $temp ${units.degrees}, ${said.lowercase()}"
                 progressBarRangeInfo = ProgressBarRangeInfo(hour.toFloat(), 0f..shown.day.last.toFloat(), maxOf(0, shown.day.last - 1))
                 setProgress { motion.glideTo(it.toDouble()); moves++; true }
@@ -242,7 +242,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         if (week == null || lift == null || week.days.isEmpty()) return@BoxWithConstraints
         // The gestures of the whole scene answer for the arrow too, so that a swipe can start on it.
         Box(Modifier.offset { IntOffset((l.w * l.cell - 48.dp.roundToPx()) / 2, l.barBase * l.cell + ((if (l.wide) ARROW_TOP_WIDE else ARROW_TOP) - 12.dp).roundToPx()) }.size(48.dp).graphicsLayer { leave(); soften() }
-            .semantics { if (!lift.open && hush() == 0f) { contentDescription = "Next ${week.days.size} days"; role = Role.Button; onClick("Show") { lift.show(true); true } } }, Alignment.Center) { Line(Sign.DOWN, light, width = 24.dp) }
+            .semantics { if (!lift.open && hush() == 0f) { contentDescription = "الأيام القادمة"; role = Role.Button; onClick("عرض") { lift.show(true); true } } }, Alignment.Center) { Line(Sign.DOWN, light, width = 24.dp) }
 
         if (!week.ready && !lift.there) return@BoxWithConstraints
         // Under the edge of the screen the page is not kept up to date: nobody sees it, and the drag needs the time.
@@ -250,7 +250,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
         val at = seen[0]; val a = week.days[chosen]; val air = model.air(place)
         val tiles = remember(forecast, air, a, at, units) { forecast?.let { tiles(it.reading(a.at, at), air, at, a.day, units, place.lat < 0) } ?: emptyList() }
         val side = safe.asPaddingValues().let { PaddingValues(start = it.calculateStartPadding(direction), end = it.calculateEndPadding(direction), bottom = it.calculateBottomPadding()) }
-        WeekPage(week.days, chosen, "${a.name} at ${hourName(at, clock24).replaceFirstChar(Char::lowercase)}", tiles, { tones }, lift, maxWidth >= 840.dp || l.wide && maxWidth >= 640.dp, side,
+        WeekPage(week.days, chosen, "${a.name}، الساعة ${hourName(at, clock24).replaceFirstChar(Char::lowercase)}", tiles, { tones }, lift, maxWidth >= 840.dp || l.wide && maxWidth >= 640.dp, side,
             Modifier.fillMaxWidth().height(with(density) { ((l.h - l.strip) * l.cell).toDp() }).graphicsLayer {
                 translationY = constraints.maxHeight - lift.at * (l.h - l.strip) * l.cell
                 val v = (veil() * l.blur * l.cell * .7f - .5f) / .57735f; renderEffect = if (v > .1f) BlurEffect(v, v, TileMode.Clamp) else null
@@ -260,7 +260,7 @@ fun SceneScreen(model: WeatherModel, place: Place, shown: ScenePlace, motion: Sc
 
 /** What is left of the picture while the week is open, for a screen reader. Fingers are served by [dragScene]. */
 @Composable
-private fun Strip(lift: Lift, high: Dp) { if (lift.open) Box(Modifier.fillMaxWidth().height(high).semantics { contentDescription = "The scene"; role = Role.Button; onClick("Close the week") { lift.show(false); true } }) }
+private fun Strip(lift: Lift, high: Dp) { if (lift.open) Box(Modifier.fillMaxWidth().height(high).semantics { contentDescription = "المشهد"; role = Role.Button; onClick("إغلاق الأسبوع") { lift.show(false); true } }) }
 
 /**
  * The gear behind the name's arrow, [high] being the name's height. As the menu opens it moves out of the way of the name's pill and gets a circle of the same height.
